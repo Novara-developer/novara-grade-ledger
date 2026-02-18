@@ -67,6 +67,13 @@ export default function StudentHome() {
                   Show My Status
                 </Button>
               </Link>
+              <div className="mt-3 text-center">
+                <Link href="/student/diff">
+                  <Button variant="ghost" className="w-full">
+                    Manual Lookup (Advanced)
+                  </Button>
+                </Link>
+              </div>
             </div>
           </CardContent>
         </Card>

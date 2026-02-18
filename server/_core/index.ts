@@ -1,3 +1,5 @@
+console.log("[boot] cwd=", process.cwd());
+console.log("[boot] OAUTH_SERVER_URL=", process.env.OAUTH_SERVER_URL);
 import "dotenv/config";
 import express from "express";
 import { createServer } from "http";

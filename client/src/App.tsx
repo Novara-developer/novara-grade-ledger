@@ -8,6 +8,8 @@ import Home from "./pages/Home";
 import CourseDetail from "./pages/CourseDetail";
 import StudentHome from "./pages/StudentHome";
 import StudentGradeDetail from "./pages/StudentGradeDetail";
+import StudentDiff from "./pages/StudentDiff";
+import TeacherCourseRule from "./pages/TeacherCourseRule";
 
 function Router() {
   // make sure to consider if you need authentication for certain routes
@@ -17,7 +19,9 @@ function Router() {
       <Route path={"/courses/:courseId"}>
         {(params: any) => <CourseDetail courseId={params.courseId} />}
       </Route>
-      <Route path={"/student"} component={StudentHome} />
+  <Route path={"/student"} component={StudentHome} />
+  <Route path={"/student/diff"} component={StudentDiff} />
+  <Route path={"/teacher/course-rule"} component={TeacherCourseRule} />
       <Route path={"/student/:courseId/:studentId"}>
         {(params: any) => <StudentGradeDetail courseId={params.courseId} studentId={params.studentId} />}
       </Route>
