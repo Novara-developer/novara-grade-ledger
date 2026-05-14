@@ -9,6 +9,7 @@ import {
   getScoreEvents,
   getFinalGradeRecords,
 } from '../server/db';
+import { createHash } from 'crypto';
 import { recomputeGrades } from '../server/gradeEngine';
 
 function fail(message: string): never {
@@ -88,6 +89,42 @@ export async function exportEvidencePack(
     app_commit: gitCommit,
     exporter: 'v0',
   };
+
+  // stable JSON / digest helpers (kept minimal and compatible with verifier)
+  function stableJson(value: unknown): string | undefined {
+    if (value === undefined) return undefined;
+    if (value === null || typeof value !== 'object') return JSON.stringify(value);
+    if (Array.isArray(value)) {
+      return `[${value.map((item) => stableJson(item) ?? 'null').join(',')}]`;
+    }
+    const obj = value as Record<string, unknown>;
+    const parts: string[] = [];
+    for (const key of Object.keys(obj).sort()) {
+      const encodedValue = stableJson(obj[key]);
+      if (encodedValue !== undefined) {
+        parts.push(`${JSON.stringify(key)}:${encodedValue}`);
+      }
+    }
+    return `{${parts.join(',')}}`;
+  }
+
+  function digestStable(value: unknown): string {
+    const encoded = stableJson(value);
+    if (encoded === undefined) throw new Error('cannot digest undefined value');
+    return createHash('sha256').update(encoded).digest('hex');
+  }
+
+  // compute canonical file digests
+  const canonicalFileDigests: Record<string, string> = {
+    'rule.json': `sha256:${digestStable(rule as any)}`,
+    'attendance.json': `sha256:${digestStable(attendance as any)}`,
+    'scores.json': `sha256:${digestStable(scores as any)}`,
+    'finals.json': `sha256:${digestStable(finals as any)}`,
+    'diff.json': `sha256:${digestStable(studentDiff as any)}`,
+  };
+
+  // attach to versions object
+  (versions as any).canonical_file_digests = canonicalFileDigests;
 
   await fs.mkdir(base, { recursive: true });
 

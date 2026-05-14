@@ -136,6 +136,13 @@ async function main() {
   assertArray(canonicalFiles, 'manifest.canonical_files');
   assertArray(derivedFiles, 'manifest.derived_files');
 
+  // require exact canonical files list
+  const expectedCanonical = ['rule.json','attendance.json','scores.json','finals.json','diff.json'];
+  // check exact equality (same length and same items in same order)
+  if (!Array.isArray(canonicalFiles) || canonicalFiles.length !== expectedCanonical.length || !expectedCanonical.every((v, i) => canonicalFiles[i] === v)) {
+    failMismatch(`manifest.canonical_files does not match expected list ${JSON.stringify(expectedCanonical)}`);
+  }
+
   const courseId = manifest.course_id;
   const studentId = manifest.student_id;
 
@@ -195,6 +202,33 @@ async function main() {
 
   if (exportedDigest !== recomputedDigest) {
     failMismatch(`diff digest mismatch exported=${exportedDigest} recomputed=${recomputedDigest}`);
+  }
+
+  // If exporter provided canonical file digests, verify them now
+  const maybeDigests = (versions as any).canonical_file_digests;
+  if (maybeDigests && typeof maybeDigests === 'object') {
+    const mapping = maybeDigests as Record<string,string>;
+    const filesToCheck = ['rule.json','attendance.json','scores.json','finals.json','diff.json'];
+    for (const fname of filesToCheck) {
+      if (!(fname in mapping)) {
+        failMismatch(`versions.json missing canonical_file_digests entry for ${fname}`);
+      }
+    }
+
+    // compute and compare
+    const computed: Record<string,string> = {
+      'rule.json': `sha256:${digestStable(rule)}`,
+      'attendance.json': `sha256:${digestStable(attendance)}`,
+      'scores.json': `sha256:${digestStable(scores)}`,
+      'finals.json': `sha256:${digestStable(finals)}`,
+      'diff.json': `sha256:${digestStable(exportedDiff)}`,
+    };
+
+    for (const k of Object.keys(computed)) {
+      if (mapping[k] !== computed[k]) {
+        failMismatch(`canonical file digest mismatch for ${k} expected=${String(mapping[k])} got=${computed[k]}`);
+      }
+    }
   }
 
   const packDigest = digestStable({
