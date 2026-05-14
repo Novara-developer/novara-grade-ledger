@@ -1,31 +1,115 @@
 #!/usr/bin/env tsx
 import fs from 'fs/promises';
 import path from 'path';
+import { createHash } from 'crypto';
+import { recomputeGrades } from '../server/gradeEngine';
+import type {
+  AttendanceEvent,
+  CourseRule,
+  FinalGradeRecord,
+  ScoreEvent,
+} from '../server/gradeEngine';
 
-// Exit codes:
-// 0 = MATCH
-// 1 = MISMATCH
-// 2 = ERROR
+const EXIT_MATCH = 0;
+const EXIT_MISMATCH = 1;
+const EXIT_ERROR = 2;
 
-async function fileExists(p: string) {
+function failError(message: string): never {
+  console.error(`ERROR: ${message}`);
+  process.exit(EXIT_ERROR);
+}
+
+function failMismatch(message: string): never {
+  console.log('MISMATCH');
+  console.error(`REASON: ${message}`);
+  process.exit(EXIT_MISMATCH);
+}
+
+async function fileExists(filePath: string): Promise<boolean> {
   try {
-    await fs.access(p);
+    await fs.access(filePath);
     return true;
-  } catch (_) {
+  } catch {
     return false;
   }
 }
 
+async function readJson<T>(dir: string, fileName: string): Promise<T> {
+  const filePath = path.join(dir, fileName);
+  let raw: string;
+
+  try {
+    raw = await fs.readFile(filePath, 'utf8');
+  } catch {
+    failError(`cannot read ${fileName}`);
+  }
+
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    failError(`${fileName} is not valid JSON`);
+  }
+}
+
+function stableJson(value: unknown): string | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+
+  if (value === null || typeof value !== 'object') {
+    return JSON.stringify(value);
+  }
+
+  if (Array.isArray(value)) {
+    return `[${value.map((item) => stableJson(item) ?? 'null').join(',')}]`;
+  }
+
+  const obj = value as Record<string, unknown>;
+  const parts: string[] = [];
+
+  for (const key of Object.keys(obj).sort()) {
+    const encodedValue = stableJson(obj[key]);
+
+    if (encodedValue !== undefined) {
+      parts.push(`${JSON.stringify(key)}:${encodedValue}`);
+    }
+  }
+
+  return `{${parts.join(',')}}`;
+}
+
+function digestStable(value: unknown): string {
+  const encoded = stableJson(value);
+
+  if (encoded === undefined) {
+    failError('cannot digest undefined value');
+  }
+
+  return createHash('sha256').update(encoded).digest('hex');
+}
+
+function assertArray(value: unknown, name: string): void {
+  if (!Array.isArray(value)) {
+    failError(`${name} must be an array`);
+  }
+}
+
+function assertObject(value: unknown, name: string): void {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    failError(`${name} must be an object`);
+  }
+}
+
 async function main() {
-  const [,, packPath] = process.argv;
+  const packPath = process.argv[2];
+
   if (!packPath) {
-    console.error('Usage: verify-evidence-pack <path-to-evidence-pack-dir>');
-    process.exit(2);
+    failError('usage: verify-evidence-pack <path-to-evidence-pack-dir>');
   }
 
   const dir = path.resolve(process.cwd(), packPath);
 
-  const required = [
+  const requiredFiles = [
     'manifest.json',
     'rule.json',
     'attendance.json',
@@ -37,80 +121,98 @@ async function main() {
     'README.md',
   ];
 
-  try {
-    for (const f of required) {
-      const p = path.join(dir, f);
-      if (!(await fileExists(p))) {
-        console.error(`Missing required file: ${f}`);
-        process.exit(2);
-      }
+  for (const fileName of requiredFiles) {
+    if (!(await fileExists(path.join(dir, fileName)))) {
+      failError(`missing required file: ${fileName}`);
     }
-
-    // read diff.json
-    const diffRaw = await fs.readFile(path.join(dir, 'diff.json'), 'utf8');
-    let diffObj: any;
-    try {
-      diffObj = JSON.parse(diffRaw);
-    } catch (err) {
-      console.error('diff.json is not valid JSON');
-      process.exit(2);
-    }
-
-    const status = diffObj?.status;
-    if (!status) {
-      console.error('diff.json missing `status` field');
-      process.exit(2);
-    }
-
-    // check manifest canonical/derived presence
-    const manifestRaw = await fs.readFile(path.join(dir, 'manifest.json'), 'utf8');
-    let manifest: any;
-    try {
-      manifest = JSON.parse(manifestRaw);
-    } catch (err) {
-      console.error('manifest.json is not valid JSON');
-      process.exit(2);
-    }
-    if (!Array.isArray(manifest.canonical_files) || !Array.isArray(manifest.derived_files)) {
-      console.error('manifest.json must include canonical_files and derived_files arrays');
-      process.exit(2);
-    }
-
-    // check versions.json required keys
-    const versionsRaw = await fs.readFile(path.join(dir, 'versions.json'), 'utf8');
-    let versions: any;
-    try {
-      versions = JSON.parse(versionsRaw);
-    } catch (err) {
-      console.error('versions.json is not valid JSON');
-      process.exit(2);
-    }
-    const requiredVersionKeys = ['evidence_pack_version', 'grade_engine_version', 'exported_at', 'app_commit'];
-    for (const k of requiredVersionKeys) {
-      if (!(k in versions)) {
-        console.error(`versions.json missing required key: ${k}`);
-        process.exit(2);
-      }
-    }
-
-    if (status === 'match') {
-      console.log('MATCH');
-      process.exit(0);
-    }
-
-    if (status === 'mismatch' || status === 'missing_original') {
-      console.log('MISMATCH');
-      process.exit(1);
-    }
-
-    console.error('Unknown status in diff.json:', status);
-    process.exit(2);
-  } catch (err) {
-    console.error('Error verifying evidence pack:', err);
-    process.exit(2);
   }
+
+  const manifest = await readJson<Record<string, unknown>>(dir, 'manifest.json');
+  assertObject(manifest, 'manifest.json');
+
+  const canonicalFiles = manifest.canonical_files;
+  const derivedFiles = manifest.derived_files;
+
+  assertArray(canonicalFiles, 'manifest.canonical_files');
+  assertArray(derivedFiles, 'manifest.derived_files');
+
+  const courseId = manifest.course_id;
+  const studentId = manifest.student_id;
+
+  if (typeof courseId !== 'string' || courseId.length === 0) {
+    failError('manifest.course_id must be a non-empty string');
+  }
+
+  if (typeof studentId !== 'string' || studentId.length === 0) {
+    failError('manifest.student_id must be a non-empty string');
+  }
+
+  const versions = await readJson<Record<string, unknown>>(dir, 'versions.json');
+  assertObject(versions, 'versions.json');
+
+  for (const key of ['evidence_pack_version', 'grade_engine_version', 'exported_at', 'app_commit']) {
+    if (!(key in versions)) {
+      failError(`versions.json missing required key: ${key}`);
+    }
+  }
+
+  const rule = await readJson<CourseRule | null>(dir, 'rule.json');
+
+  if (!rule) {
+    failError('rule.json is null');
+  }
+
+  if (rule.course_id !== courseId) {
+    failMismatch(`rule.course_id ${rule.course_id} does not match manifest.course_id ${courseId}`);
+  }
+
+  const attendance = await readJson<AttendanceEvent[]>(dir, 'attendance.json');
+  const scores = await readJson<ScoreEvent[]>(dir, 'scores.json');
+  const finals = await readJson<FinalGradeRecord[]>(dir, 'finals.json');
+  const exportedDiff = await readJson<Record<string, unknown> | null>(dir, 'diff.json');
+
+  if (!exportedDiff) {
+    failMismatch('diff.json is null');
+  }
+
+  if (exportedDiff.student_id !== studentId) {
+    failMismatch(`diff.student_id ${String(exportedDiff.student_id)} does not match manifest.student_id ${studentId}`);
+  }
+
+  if (exportedDiff.course_id !== courseId) {
+    failMismatch(`diff.course_id ${String(exportedDiff.course_id)} does not match manifest.course_id ${courseId}`);
+  }
+
+  const recomputedDiffs = recomputeGrades(rule, attendance, scores, finals);
+  const recomputedDiff = recomputedDiffs.find((diff) => diff.student_id === studentId && diff.course_id === courseId);
+
+  if (!recomputedDiff) {
+    failMismatch('student diff cannot be recomputed from canonical files');
+  }
+
+  const exportedDigest = digestStable(exportedDiff);
+  const recomputedDigest = digestStable(recomputedDiff);
+
+  if (exportedDigest !== recomputedDigest) {
+    failMismatch(`diff digest mismatch exported=${exportedDigest} recomputed=${recomputedDigest}`);
+  }
+
+  const packDigest = digestStable({
+    manifest,
+    rule,
+    attendance,
+    scores,
+    finals,
+    diff: exportedDiff,
+    versions,
+  });
+
+  console.log('MATCH');
+  console.log(`PACK_DIGEST sha256:${packDigest}`);
+  process.exit(EXIT_MATCH);
 }
 
-if (require.main === module) {
-  main();
-}
+main().catch((err) => {
+  console.error('ERROR:', err);
+  process.exit(EXIT_ERROR);
+});
