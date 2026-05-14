@@ -1,149 +1,90 @@
 .
-  pnpm-lock.yaml
-  .DS_Store
-  patches
-    wouter@3.7.1.patch
-  .gitkeep
-  server
-    routers.ts
-    _core
-      vite.ts
-      oauth.ts
-      types
-        cookie.d.ts
-        manusTypes.ts
-      dataApi.ts
-      trpc.ts
-      systemRouter.ts
-      context.ts
-      map.ts
-      llm.ts
-      notification.ts
-      index.ts
-      sdk.ts
-      env.ts
-      imageGeneration.ts
-      voiceTranscription.ts
-      cookies.ts
-    storage.ts
-    db.ts
-    gradeEngine.test.ts
-    gradeEngine.ts
-    auth.logout.test.ts
-  shared
-    const.ts
-    _core
-      errors.ts
-    types.ts
-  todo.md
-  .prettierignore
-  .gitignore
-  package.json
-  .prettierrc
-  components.json
-  tsconfig.json
-  drizzle.config.ts
-  vite.config.ts.bak
-  vite.config.ts
-  structure.txt
-  vitest.config.ts
-  client
-    index.html
-    public
-      .gitkeep
-    src
-      const.ts
-      App.tsx
-      main.tsx
-      contexts
-        ThemeContext.tsx
-      _core
-        hooks
-          useAuth.ts
-      index.css
-      components
-        ManusDialog.tsx
-        ui
-          aspect-ratio.tsx
-          alert-dialog.tsx
-          pagination.tsx
-          tabs.tsx
-          button-group.tsx
-          card.tsx
-          slider.tsx
-          input-group.tsx
-          popover.tsx
-          progress.tsx
-          input-otp.tsx
-          chart.tsx
-          hover-card.tsx
-          sheet.tsx
-          field.tsx
-          scroll-area.tsx
-          resizable.tsx
-          label.tsx
-          sonner.tsx
-          navigation-menu.tsx
-          accordion.tsx
-          drawer.tsx
-          empty.tsx
-          tooltip.tsx
-          alert.tsx
-          switch.tsx
-          calendar.tsx
-          breadcrumb.tsx
-          radio-group.tsx
-          command.tsx
-          item.tsx
-          toggle-group.tsx
-          avatar.tsx
-          menubar.tsx
-          kbd.tsx
-          dialog.tsx
-          badge.tsx
-          sidebar.tsx
-          table.tsx
-          separator.tsx
-          button.tsx
-          toggle.tsx
-          checkbox.tsx
-          spinner.tsx
-          collapsible.tsx
-          dropdown-menu.tsx
-          select.tsx
-          textarea.tsx
-          input.tsx
-          skeleton.tsx
-          context-menu.tsx
-          form.tsx
-          carousel.tsx
-        AIChatBox.tsx
-        Map.tsx
-        DashboardLayoutSkeleton.tsx
-        DashboardLayout.tsx
-        ErrorBoundary.tsx
-      hooks
-        usePersistFn.ts
-        useComposition.ts
-        useMobile.tsx
-      lib
-        trpc.ts
-        utils.ts
-      pages
-        StudentGradeDetail.tsx
-        ComponentShowcase.tsx
-        Home.tsx
-        StudentHome.tsx
-        CourseDetail.tsx
-        NotFound.tsx
-  drizzle
-    0000_motionless_tomas.sql
-    schema.ts
-    migrations
-      .gitkeep
-    0001_quick_tony_stark.sql
-    meta
-      0000_snapshot.json
-      _journal.json
-      0001_snapshot.json
-    relations.ts
+.DS_Store
+.env
+.git
+.github
+.github/workflows
+.github/workflows/compare-grade-engine.yml
+.gitignore
+.gitkeep
+.prettierignore
+.prettierrc
+client
+client/index.html
+client/public
+client/public/.gitkeep
+client/src
+client/src/_core
+client/src/App.tsx
+client/src/components
+client/src/const.ts
+client/src/contexts
+client/src/hooks
+client/src/index.css
+client/src/lib
+client/src/main.tsx
+client/src/pages
+components.json
+dist
+docs
+docs/Copilot-setup.md
+docs/DB-setup.md
+drizzle
+drizzle.config.ts
+drizzle/0000_motionless_tomas.sql
+drizzle/0001_quick_tony_stark.sql
+drizzle/meta
+drizzle/meta/_journal.json
+drizzle/meta/0000_snapshot.json
+drizzle/meta/0001_snapshot.json
+drizzle/migrations
+drizzle/migrations/.gitkeep
+drizzle/relations.ts
+drizzle/schema.ts
+node_modules
+package.json
+patches
+patches/wouter@3.7.1.patch
+pnpm-lock.yaml
+scripts
+scripts/compare-grade-engine.ts
+scripts/db-smoke.ts
+scripts/export-evidence-pack.ts
+scripts/verify-evidence-pack.ts
+server
+server/_core
+server/_core/context.ts
+server/_core/cookies.ts
+server/_core/dataApi.ts
+server/_core/env.ts
+server/_core/imageGeneration.ts
+server/_core/index.ts
+server/_core/llm.ts
+server/_core/map.ts
+server/_core/notification.ts
+server/_core/oauth.ts
+server/_core/sdk.ts
+server/_core/systemRouter.ts
+server/_core/trpc.ts
+server/_core/types
+server/_core/vite.ts
+server/_core/voiceTranscription.ts
+server/auth.logout.test.ts
+server/db.ts
+server/gradeEngine.test.ts
+server/gradeEngine.ts
+server/routers.ts
+server/storage.ts
+shared
+shared/_core
+shared/_core/errors.ts
+shared/const.ts
+shared/explanation-codes.ts
+shared/explanations.ts
+shared/types.ts
+structure.txt
+todo.md
+tsconfig.json
+vite.config.ts
+vite.config.ts.bak
+vitest.config.ts

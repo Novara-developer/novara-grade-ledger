@@ -65,6 +65,16 @@ export interface RecomputedGrade {
   pass_flag: boolean;
   rule_version: string;
 }
+import { makeExplanation, ruleIdForComponent, ruleIdForCourse } from '../../../shared/explanations';
+import { ExplanationCode, CODE_TO_KIND } from '../../../shared/explanation-codes';
+import type { DiffExplanation } from '../../../shared/explanations';
+
+export type ComponentBreakdown = {
+  component_id: string;
+  original_value?: number | null;
+  recomputed_value?: number | null;
+  delta?: number | null;
+};
 
 export interface GradeDiff {
   student_id: string;
@@ -72,6 +82,15 @@ export interface GradeDiff {
   recomputed: RecomputedGrade;
   original?: FinalGradeRecord;
   status: "match" | "mismatch" | "missing_original";
+
+  // additive fields
+  original_numeric?: number | null;
+  recomputed_numeric?: number | null;
+  original_letter?: string | null;
+  recomputed_letter?: string | null;
+  delta_numeric?: number | null;
+  breakdowns?: ComponentBreakdown[];
+  explanations?: DiffExplanation[];
 }
 
 function letterFromNumeric(score: number, scale: GradeScale): string {
@@ -139,6 +158,8 @@ export function recomputeGrades(
   const sortedStudentIds = Array.from(studentIds).sort();
   for (const studentId of sortedStudentIds) {
     let total = 0;
+    const breakdowns: ComponentBreakdown[] = [];
+    const explanations: DiffExplanation[] = [];
 
     for (const comp of rule.components) {
       let compScore = 0;
@@ -153,17 +174,60 @@ export function recomputeGrades(
       } else {
         const key = `${studentId}:${comp.id}`;
         const items = scoreIndex.get(key) || [];
-        if (items.length === 0) compScore = 0;
-        else {
+        if (items.length === 0) {
+          compScore = 0;
+          {
+            const code = 'INPUT_COMPONENT_SCORE_MISSING' as ExplanationCode;
+            const facts = { componentId: comp.id };
+            const msg = `No score items for component ${comp.id}`;
+            const mk = makeExplanation(code, facts, msg, { weight: comp.weight });
+            if (mk.ok) {
+              mk.explanation.component_id = comp.id;
+              mk.explanation.rule_id = ruleIdForComponent(comp.id, 'no_items');
+              explanations.push(mk.explanation);
+            } else {
+              explanations.push({ kind: CODE_TO_KIND[code], code, facts, message: msg, impact_numeric_estimate: null, impact_confidence: 'unknown' } as any);
+            }
+          }
+        } else {
           const percents = items.map((it) => (it.max_score > 0 ? (100 * it.raw_score) / it.max_score : 0));
           percents.sort((a, b) => a - b);
           const drop = comp.drop_lowest || 0;
-          if (drop > 0 && percents.length > drop) percents.splice(0, drop);
-          if (percents.length > 0) compScore = percents.reduce((a, b) => a + b, 0) / percents.length;
-          else compScore = 0;
+          let avgBefore = 0;
+          if (percents.length > 0) avgBefore = percents.reduce((a, b) => a + b, 0) / percents.length;
+          if (drop > 0 && percents.length > drop) {
+            const sliced = percents.slice(drop);
+            const avgAfter = sliced.reduce((a, b) => a + b, 0) / sliced.length;
+            compScore = avgAfter;
+            {
+              const code = 'RULE_DROP_LOWEST_APPLIED' as ExplanationCode;
+              const facts = { componentId: comp.id, droppedCount: drop, beforeCount: percents.length, afterCount: sliced.length, avgBefore, avgAfter };
+              const msg = `Dropped ${drop} lowest item(s) for ${comp.id}`;
+              const mk = makeExplanation(code, facts, msg, { weight: comp.weight });
+              if (mk.ok) {
+                mk.explanation.component_id = comp.id;
+                mk.explanation.rule_id = ruleIdForComponent(comp.id, 'drop_lowest');
+                explanations.push(mk.explanation);
+              } else {
+                explanations.push({ kind: CODE_TO_KIND[code], code, facts, message: msg, impact_numeric_estimate: null, impact_confidence: 'unknown' } as any);
+              }
+            }
+          } else {
+            if (percents.length > 0) compScore = percents.reduce((a, b) => a + b, 0) / percents.length;
+            else compScore = 0;
+          }
         }
       }
       total += comp.weight * compScore;
+
+      breakdowns.push({
+        component_id: comp.id,
+        original_value: null,
+        recomputed_value: Math.round(compScore * 100) / 100,
+        delta: null,
+      });
+
+  // explanations were pushed directly via shared.makeExplanation
     }
 
     const letter = letterFromNumeric(total, rule.grade_scale);
@@ -184,10 +248,37 @@ export function recomputeGrades(
     else {
       const diffVal = Math.abs((original.final_numeric || 0) - recomputed.numeric);
       if (diffVal < 0.01 && (original.final_letter || letter) === letter) status = "match";
-      else status = "mismatch";
+      else {
+        status = "mismatch";
+        {
+          const code = 'INPUT_FINAL_RECORD_MISMATCH' as ExplanationCode;
+          const facts = { originalNumeric: original.final_numeric, recomputedNumeric: recomputed.numeric };
+          const msg = `Final grade differs: original ${String(original.final_numeric)} vs recomputed ${recomputed.numeric}`;
+          const mk = makeExplanation(code, facts, msg, { weight: 1 });
+          if (mk.ok) {
+            mk.explanation.rule_id = ruleIdForCourse('final_record');
+            explanations.push(mk.explanation);
+          } else {
+            explanations.push({ kind: CODE_TO_KIND[code], code, facts, message: msg, impact_numeric_estimate: null, impact_confidence: 'unknown' } as any);
+          }
+        }
+      }
     }
 
-    diffs.push({ student_id: studentId, course_id: rule.course_id, recomputed, original, status });
+    diffs.push({
+      student_id: studentId,
+      course_id: rule.course_id,
+      recomputed,
+      original,
+      status,
+      original_numeric: original?.final_numeric ?? null,
+      recomputed_numeric: recomputed.numeric,
+      original_letter: original?.final_letter ?? null,
+      recomputed_letter: recomputed.letter,
+      delta_numeric: original?.final_numeric !== undefined ? Math.round((recomputed.numeric - (original.final_numeric || 0)) * 100) / 100 : null,
+      breakdowns,
+      explanations,
+    });
   }
 
   return diffs;
