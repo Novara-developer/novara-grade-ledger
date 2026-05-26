@@ -17,6 +17,29 @@ Novara Grade Ledger can now:
 - run an automated test suite
 - run a complete demo script
 
+## Current receipt schema
+
+The working v0.1 implementation emits receipts with these main fields:
+
+- `receipt_type`
+- `domain`
+- `decision_id`
+- `course_ref`
+- `student_ref`
+- `decision_time_utc`
+- `course_rule_digest`
+- `score_digest`
+- `final_grade_digest`
+- `computed_result`
+- `declared_result`
+- `checks`
+- `verdict.result`
+- `verdict.fail_codes`
+- `verifier_execution`
+- `transparency_log_inclusion`
+
+The current receipt schema does not include `grading_policy`, `declared_inputs`, or top-level `attendance_digest`.
+
 ## Confirmed commands
 
 ### Test

@@ -33,6 +33,23 @@ The prototype successfully detects:
 - an original MISMATCH grade receipt
 - a tampered receipt that tries to hide the mismatch
 
+## Receipt schema
+
+The v0.1 generated receipt uses:
+
+- `declared_result`
+- `computed_result`
+- `verdict.result`
+- `verdict.fail_codes`
+- `verifier_execution`
+- `transparency_log_inclusion`
+- `course_rule_digest`
+- `score_digest`
+- `final_grade_digest`
+- receipt digest fields
+
+The v0.1 generated receipt does not use the older example fields `grading_policy`, `declared_inputs`, or top-level `attendance_digest`.
+
 ## Current demo output
 
 The dashboard shows:

@@ -52,23 +52,42 @@ This document covers:
 
 ## Current Status
 
-Novara Grade Ledger currently has two evidence-positioning artifacts:
+Novara Grade Ledger currently has three education-focused grade-ledger artifacts, plus the broader evidence-positioning documents:
 
-1. Incident Card v0.2
-2. Regulatory Bridge v0.1
+1. Grade Ledger Receipt v0.1
+2. Working Prototype Status v0.1
+3. Release Note v0.1
+4. Incident Card v0.2
+5. Regulatory Bridge v0.1
 
-These are draft documents, but they move Novara from abstract governance language into concrete evidence artifacts.
+These documents describe the working local prototype and the current v0.1 receipt schema used by `shared/gradeLedgerEngine.ts`.
 
-## Next Step
+## Current Grade Ledger Receipt Fields
 
-Build the first education-specific Grade Ledger Receipt.
-
-The next artifact should show how a grading decision can be represented as:
+The current generated receipt uses:
 
 - course_rule_digest
-- attendance_digest
 - score_digest
 - final_grade_digest
-- mismatch checks
-- verifier output
+- declared_result
+- computed_result
+- checks
+- verdict.result
+- verdict.fail_codes
+- verifier_execution
 - transparency log inclusion
+- receipt digest fields
+
+The current receipt does not use `grading_policy`, `declared_inputs`, or top-level `attendance_digest` fields.
+
+## Current Claim Boundary
+
+Novara does not prove fairness.
+
+Novara does not prove legal compliance.
+
+Novara does not certify ISO/IEC 42001.
+
+Novara does not claim EU AI Act conformity.
+
+Novara verifies procedural evidence for a specific grade decision.

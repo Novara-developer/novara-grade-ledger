@@ -24,6 +24,8 @@ This prototype can:
 - detect tampered receipt records
 - run an automated test suite
 
+Current v0.1 receipts use `declared_result`, `computed_result`, `verdict.result`, `verdict.fail_codes`, `verifier_execution`, `transparency_log_inclusion`, and receipt digest fields.
+
 ## Run the Demo
 
 ~~~bash
@@ -84,6 +86,8 @@ scripts/test-grade-ledger.ts
 scripts/demo-grade-ledger.sh
 data/sample-grade-ledger.json
 docs/grade-ledger/novara_grade_ledger_receipt_v0_1.md
+docs/grade-ledger/working_prototype_status_v0_1.md
+docs/grade-ledger/release_v0_1.md
 docs/incident-cards/novara_incident_card_v0_2_unitedhealth_navihealth.md
 docs/regulatory-bridge/novara_regulatory_bridge_v0_1.md
 ~~~
