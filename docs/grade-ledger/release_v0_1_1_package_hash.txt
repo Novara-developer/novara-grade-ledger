@@ -1,0 +1,34 @@
+Novara Grade Ledger v0.1.1 Signed Receipts Auditor Pack
+
+Git tag:
+v0.1.1-signed-receipts
+
+ZIP path:
+out/auditor-pack/novara-grade-ledger-v0.1.1-signed-receipts-auditor-pack.zip
+
+SHA-256:
+150551dd4b5b7f80253ae7c9d6da9f59d66d1c24f694e174e4dda4768b556916
+
+Generated:
+2026-05-26
+
+Confirmed capabilities:
+- generate grade decision receipts
+- recompute declared grades
+- detect MATCH
+- detect MISMATCH
+- detect tampered receipts
+- detect invalid local demo issuer signatures
+- bind receipts to a minimal Policy of Record
+- generate browser report
+- produce auditor pack
+
+Important limitation:
+The ZIP file is generated output and is not tracked in git by default.
+This hash fixes the v0.1.1 signed receipts auditor pack identity.
+
+The Ed25519 signing key is a fixed local demo key.
+This is not production PKI.
+This is not legal compliance certification.
+This is not ISO certification.
+This is not EU AI Act conformity assessment.

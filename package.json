@@ -21,7 +21,8 @@
     "demo:grade": "bash scripts/demo-grade-ledger.sh",
     "test:grade": "tsx scripts/test-grade-ledger.ts",
     "report:grade": "npm run verify:grade && tsx scripts/build-grade-ledger-report.ts",
-    "pack:auditor": "bash scripts/make-auditor-pack.sh"
+    "pack:auditor": "bash scripts/make-auditor-pack.sh",
+    "pack:auditor:v0.1.1": "bash scripts/make-auditor-pack-v0-1-1.sh"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.693.0",
