@@ -4,19 +4,24 @@
   "type": "module",
   "license": "MIT",
   "scripts": {
-  "dev": "NODE_ENV=development tsx watch server/_core/index.ts",
+    "dev": "NODE_ENV=development tsx watch server/_core/index.ts",
     "build": "vite build && esbuild server/_core/index.ts --platform=node --packages=external --bundle --format=esm --outdir=dist",
     "start": "NODE_ENV=production node dist/index.js",
     "check": "tsc --noEmit",
     "format": "prettier --write .",
     "test": "vitest run",
-  "db:push": "drizzle-kit generate && drizzle-kit migrate",
-  "db:studio": "drizzle-kit studio",
-  "db:smoke": "pnpm exec tsx scripts/db-smoke.ts",
-    "compare:gradeengine": "pnpm exec tsx scripts/compare-grade-engine.ts"
-  ,
-  "evidence:export": "pnpm exec tsx scripts/export-evidence-pack.ts",
-  "evidence:verify": "pnpm exec tsx scripts/verify-evidence-pack.ts"
+    "db:push": "drizzle-kit generate && drizzle-kit migrate",
+    "db:studio": "drizzle-kit studio",
+    "db:smoke": "pnpm exec tsx scripts/db-smoke.ts",
+    "compare:gradeengine": "pnpm exec tsx scripts/compare-grade-engine.ts",
+    "evidence:export": "pnpm exec tsx scripts/export-evidence-pack.ts",
+    "evidence:verify": "pnpm exec tsx scripts/verify-evidence-pack.ts",
+    "verify:grade": "tsx scripts/verify-grade-ledger.ts data/sample-grade-ledger.json",
+    "verify:receipt": "tsx scripts/verify-receipt.ts",
+    "demo:grade": "bash scripts/demo-grade-ledger.sh",
+    "test:grade": "tsx scripts/test-grade-ledger.ts",
+    "report:grade": "npm run verify:grade && tsx scripts/build-grade-ledger-report.ts",
+    "pack:auditor": "bash scripts/make-auditor-pack.sh"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.693.0",

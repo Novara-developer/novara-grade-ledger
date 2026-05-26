@@ -1,0 +1,14 @@
+Novara Grade Ledger v0.1 Auditor Pack
+
+ZIP path:
+out/auditor-pack/novara-grade-ledger-v0.1-auditor-pack.zip
+
+SHA-256:
+c507d08f9c3a76b1b90c4f3d98c36758459ba0a8f21a2b8682c9eb7a9e6db7f6
+
+Generated:
+2026-05-26
+
+Note:
+The ZIP file is generated output and is not tracked in git by default.
+This hash fixes the v0.1 auditor pack identity.

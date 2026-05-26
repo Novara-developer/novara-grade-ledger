@@ -1,0 +1,113 @@
+# Novara Grade Ledger
+
+Novara Grade Ledger is an education-focused prototype of Novara Evidence OS.
+
+It turns grading decisions into verifiable receipts, recomputes MATCH or MISMATCH, and detects tampered receipt records.
+
+## Core Claim
+
+Novara does not prove that a grade is fair.
+
+Novara does not prove that a teacher is wrong.
+
+Novara proves whether a specific grade decision had verifiable procedural evidence at the time it was made.
+
+## What This Prototype Does
+
+This prototype can:
+
+- read course rules, scores, and declared final grades
+- recompute final grades
+- detect MATCH or MISMATCH
+- generate Decision Receipt JSON files
+- verify an existing receipt
+- detect tampered receipt records
+- run an automated test suite
+
+## Run the Demo
+
+~~~bash
+npm run demo:grade
+~~~
+
+The demo will:
+
+1. generate receipts from sample grade data
+2. verify a valid MATCH receipt
+3. verify an original MISMATCH receipt
+4. create a tampered receipt
+5. detect the tampered receipt as MISMATCH
+
+## Run the Tests
+
+~~~bash
+npm run test:grade
+~~~
+
+Expected output:
+
+~~~text
+NOVARA GRADE LEDGER TESTS
+
+MATCH receipt: MATCH
+Original mismatch receipt: MISMATCH
+Tampered receipt: MISMATCH
+
+PASS: all grade ledger checks passed
+~~~
+
+## Generate Receipts
+
+~~~bash
+npm run verify:grade
+~~~
+
+Generated receipts are written to:
+
+~~~text
+out/grade-ledger/
+~~~
+
+## Verify One Receipt
+
+~~~bash
+npm run verify:receipt -- out/grade-ledger/GRADE-ITM101-STUDENT001.json
+~~~
+
+## Key Files
+
+~~~text
+shared/gradeLedgerEngine.ts
+scripts/verify-grade-ledger.ts
+scripts/verify-receipt.ts
+scripts/test-grade-ledger.ts
+scripts/demo-grade-ledger.sh
+data/sample-grade-ledger.json
+docs/grade-ledger/novara_grade_ledger_receipt_v0_1.md
+docs/incident-cards/novara_incident_card_v0_2_unitedhealth_navihealth.md
+docs/regulatory-bridge/novara_regulatory_bridge_v0_1.md
+~~~
+
+## What Novara Is Not
+
+Novara is not a legal compliance guarantee.
+
+Novara is not an ISO/IEC 42001 certifier.
+
+Novara is not a notified body under the EU AI Act.
+
+Novara does not replace teacher judgment, audit judgment, legal advice, or regulatory approval.
+
+Novara only verifies procedural evidence: whether a specific decision receipt matches the declared rules, inputs, checks, verifier result, and tamper-evident record.
+
+## Current Status
+
+Status: working CLI prototype
+
+Confirmed:
+
+- demo passes
+- tests pass
+- MATCH receipt verifies as MATCH
+- original mismatch receipt verifies as MISMATCH
+- tampered receipt verifies as MISMATCH
