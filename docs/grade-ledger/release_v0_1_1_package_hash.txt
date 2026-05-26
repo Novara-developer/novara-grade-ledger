@@ -7,7 +7,7 @@ ZIP path:
 out/auditor-pack/novara-grade-ledger-v0.1.1-signed-receipts-auditor-pack.zip
 
 SHA-256:
-150551dd4b5b7f80253ae7c9d6da9f59d66d1c24f694e174e4dda4768b556916
+bb15c6237b401f8ac91486a4ebce71aa65d7dff946c98dbe308fcb166d398d26
 
 Generated:
 2026-05-26
@@ -25,7 +25,10 @@ Confirmed capabilities:
 
 Important limitation:
 The ZIP file is generated output and is not tracked in git by default.
-This hash fixes the v0.1.1 signed receipts auditor pack identity.
+This hash fixes the final locally generated v0.1.1 signed receipts auditor pack identity.
+
+The current auditor pack generation is not fully deterministic because generated receipts, manifest timestamps, and ZIP metadata may change across runs.
+Re-running npm run pack:auditor:v0.1.1 may produce a different SHA-256 hash.
 
 The Ed25519 signing key is a fixed local demo key.
 This is not production PKI.
