@@ -39,6 +39,7 @@ The current implementation in `shared/gradeLedgerEngine.ts` emits one receipt pe
 The v0.1 receipt includes:
 
 - `receipt_type`
+- `schema_version`
 - `domain`
 - `decision_id`
 - `course_ref`
@@ -52,8 +53,18 @@ The v0.1 receipt includes:
 - `checks`
 - `verdict.result`
 - `verdict.fail_codes`
+- `issuer`
+- `policy_of_record`
+- `por_digest`
+- `receipt_signature`
 - `verifier_execution`
 - `transparency_log_inclusion`
+
+Current `schema_version` is `0.1.1`, while `receipt_type` remains `NOVARA_GRADE_LEDGER_RECEIPT_V0_1`.
+
+`policy_of_record` means Policy of Record in Novara. It records which course rule and verifier build are being used. `por_digest` is the digest of that Policy of Record.
+
+The local demo issuer signature signs only the receipt core fields, `schema_version`, `issuer`, `policy_of_record`, and `por_digest`. It excludes `receipt_signature`, `verifier_execution`, and `transparency_log_inclusion`.
 
 The current v0.1 receipt does not include `grading_policy`, `declared_inputs`, or `attendance_digest` as top-level receipt fields.
 
@@ -64,6 +75,7 @@ The current v0.1 receipt does not include `grading_policy`, `declared_inputs`, o
 ~~~json
 {
   "receipt_type": "NOVARA_GRADE_LEDGER_RECEIPT_V0_1",
+  "schema_version": "0.1.1",
   "domain": "education_grading",
   "decision_id": "GRADE-ITM101-STUDENT001",
   "course_ref": "TD:COURSE:mock_course_ref",
@@ -331,6 +343,8 @@ The verifier recomputes the receipt digest from the receipt core fields and comp
 - `transparency_log_inclusion.receipt_digest`
 
 If either stored digest no longer matches the recomputed receipt core, the verifier returns `MISMATCH` and emits the corresponding tamper fail code.
+
+The verifier also checks the local demo issuer signature. If a signed field changes without updating the signature, verification returns `MISMATCH` and emits `FAIL_RECEIPT_SIGNATURE_INVALID`.
 
 ## 10. Education Value
 

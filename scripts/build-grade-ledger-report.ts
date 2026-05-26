@@ -101,6 +101,17 @@ function receiptFailCodes(receipt: GradeLedgerReceipt): string {
   return failCodes(receipt.verdict.fail_codes);
 }
 
+function signatureSummary(receipt: GradeLedgerReceipt): string {
+  return [
+    `<p><strong>Schema:</strong> <code>${escapeHtml(receipt.schema_version)}</code></p>`,
+    `<p><strong>Issuer:</strong> <code>${escapeHtml(receipt.issuer.issuer_id)}</code></p>`,
+    `<p><strong>Issuer key:</strong> <code>${escapeHtml(receipt.issuer.issuer_key_id)}</code></p>`,
+    `<p><strong>Policy of Record:</strong> <code>${escapeHtml(receipt.policy_of_record.verifier_build_id)}</code></p>`,
+    `<p><strong>PoR digest:</strong> <code>${escapeHtml(receipt.por_digest)}</code></p>`,
+    `<p><strong>Signature payload:</strong> <code>${escapeHtml(receipt.receipt_signature.signed_payload_digest)}</code></p>`
+  ].join("");
+}
+
 function checks(receipt: GradeLedgerReceipt): string {
   return receipt.checks
     .map((check) => {
@@ -169,6 +180,7 @@ function receiptCard(receipt: GradeLedgerReceipt): string {
       <p><strong>Receipt digest:</strong> <code>${escapeHtml(receipt.transparency_log_inclusion.receipt_digest)}</code></p>
       <p><strong>Verifier output:</strong> <code>${escapeHtml(receipt.verifier_execution.output)}</code></p>
       <p><strong>Transparency log:</strong> <code>${escapeHtml(receipt.transparency_log_inclusion.log_id)}</code></p>
+      ${signatureSummary(receipt)}
     </section>
   `;
 }
@@ -203,7 +215,7 @@ function tamperCard(report: TamperReport): string {
 
       <h3>What this means</h3>
       <p>
-        The stored receipt was modified after generation. Novara recomputed the evidence and detected that the stored verdict, fail codes, receipt digest, and transparency-log reference no longer match the expected record.
+        The stored receipt was modified after generation. Novara recomputed the evidence and detected that the stored verdict, fail codes, receipt digest, transparency-log reference, and local demo issuer signature no longer match the expected record.
       </p>
 
       <h3>Recomputed Receipt Digest</h3>

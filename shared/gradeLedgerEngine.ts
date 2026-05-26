@@ -1,4 +1,4 @@
-import { createHash, getHashes } from "crypto";
+import { createHash, getHashes, sign, verify } from "crypto";
 
 export type ComponentRule = {
   id: string;
@@ -55,6 +55,7 @@ export type CheckResult = {
 
 export type GradeLedgerReceipt = {
   receipt_type: "NOVARA_GRADE_LEDGER_RECEIPT_V0_1";
+  schema_version: "0.1.1";
   domain: "education_grading";
   decision_id: string;
   course_ref: string;
@@ -78,6 +79,28 @@ export type GradeLedgerReceipt = {
     result: "MATCH" | "MISMATCH";
     fail_codes: string[];
   };
+  issuer: {
+    issuer_id: "novara_local_grade_ledger_demo";
+    issuer_name: "Novara Grade Ledger Local Demo Issuer";
+    issuer_key_id: "novara-local-demo-ed25519-2026-05";
+    issuer_public_key: string;
+    signature_algorithm: "Ed25519";
+  };
+  policy_of_record: {
+    policy_type: "novara_grade_policy_of_record";
+    course_rule_digest: string;
+    course_rule_version: string;
+    verifier_build_id: "novara_grade_verifier_v0_1_1";
+    verifier_build_digest: string;
+  };
+  por_digest: string;
+  receipt_signature: {
+    signature_type: "local_demo_issuer_signature";
+    signature_algorithm: "Ed25519";
+    key_id: "novara-local-demo-ed25519-2026-05";
+    signed_payload_digest: string;
+    signature: string;
+  };
   verifier_execution: {
     verifier_operator: {
       type: "independent_third_party_mock";
@@ -99,6 +122,21 @@ export type GradeLedgerReceipt = {
     included_at_utc: string;
   };
 };
+
+const SCHEMA_VERSION = "0.1.1" as const;
+const VERIFIER_BUILD_ID = "novara_grade_verifier_v0_1_1" as const;
+const VERIFIER_BUILD_DIGEST = digest("VERIFIER_BUILD", VERIFIER_BUILD_ID);
+const DEMO_ISSUER_KEY_ID = "novara-local-demo-ed25519-2026-05" as const;
+const DEMO_ISSUER_PUBLIC_KEY = [
+  "-----BEGIN PUBLIC KEY-----",
+  "MCowBQYDK2VwAyEAzS4OLSiX4l2/amypeeN1wuMKtJsOL2TitQKoTFXqqGw=",
+  "-----END PUBLIC KEY-----"
+].join("\n");
+const DEMO_ISSUER_PRIVATE_KEY = [
+  "-----BEGIN PRIVATE KEY-----",
+  "MC4CAQAwBQYDK2VwBCIEIDY7TrGxNe3GmoxYGhDQq84AFfb+bfjmG2fdhlkfyIkk",
+  "-----END PRIVATE KEY-----"
+].join("\n");
 
 function canonicalize(value: unknown): string {
   if (value === undefined) return "null";
@@ -128,6 +166,10 @@ export function digest(typeId: string, value: unknown): string {
   const bytes = canonicalize(value);
   const hash = createHash(algorithm).update(bytes).digest("base64url");
   return "TD:" + typeId + ":" + hash;
+}
+
+function canonicalBytes(value: unknown): Buffer {
+  return Buffer.from(canonicalize(value), "utf8");
 }
 
 function round2(value: number): number {
@@ -255,6 +297,7 @@ function buildBaseReceipt(input: GradeLedgerInput, studentId: string) {
 
   return {
     receipt_type: "NOVARA_GRADE_LEDGER_RECEIPT_V0_1" as const,
+    schema_version: SCHEMA_VERSION,
     domain: "education_grading" as const,
     decision_id: "GRADE-" + courseRule.course_id + "-" + studentId,
     course_ref: digest("COURSE", courseRule.course_id),
@@ -299,17 +342,94 @@ function receiptCoreForDigest(receipt: GradeLedgerReceipt) {
   };
 }
 
+function issuerInfo(): GradeLedgerReceipt["issuer"] {
+  return {
+    issuer_id: "novara_local_grade_ledger_demo",
+    issuer_name: "Novara Grade Ledger Local Demo Issuer",
+    issuer_key_id: DEMO_ISSUER_KEY_ID,
+    issuer_public_key: DEMO_ISSUER_PUBLIC_KEY,
+    signature_algorithm: "Ed25519"
+  };
+}
+
+function signaturePayload(receipt: GradeLedgerReceipt) {
+  return {
+    ...receiptCoreForDigest(receipt),
+    schema_version: receipt.schema_version,
+    issuer: receipt.issuer,
+    policy_of_record: receipt.policy_of_record,
+    por_digest: receipt.por_digest
+  };
+}
+
+function signReceipt(receipt: Omit<GradeLedgerReceipt, "receipt_signature">): GradeLedgerReceipt["receipt_signature"] {
+  const payload = signaturePayload(receipt as GradeLedgerReceipt);
+  const signatureBytes = sign(null, canonicalBytes(payload), DEMO_ISSUER_PRIVATE_KEY);
+
+  return {
+    signature_type: "local_demo_issuer_signature",
+    signature_algorithm: "Ed25519",
+    key_id: DEMO_ISSUER_KEY_ID,
+    signed_payload_digest: digest("RECEIPT_SIGNATURE_PAYLOAD", payload),
+    signature: "SIG:" + signatureBytes.toString("base64url")
+  };
+}
+
+function verifyReceiptSignature(receipt: GradeLedgerReceipt): boolean {
+  try {
+    if (!receipt.receipt_signature || !receipt.receipt_signature.signature.startsWith("SIG:")) {
+      return false;
+    }
+
+    if (
+      receipt.receipt_signature.signature_algorithm !== "Ed25519" ||
+      receipt.receipt_signature.key_id !== receipt.issuer.issuer_key_id ||
+      receipt.issuer.signature_algorithm !== "Ed25519" ||
+      receipt.issuer.issuer_public_key !== DEMO_ISSUER_PUBLIC_KEY
+    ) {
+      return false;
+    }
+
+    const payload = signaturePayload(receipt);
+    const expectedPayloadDigest = digest("RECEIPT_SIGNATURE_PAYLOAD", payload);
+
+    if (receipt.receipt_signature.signed_payload_digest !== expectedPayloadDigest) {
+      return false;
+    }
+
+    return verify(
+      null,
+      canonicalBytes(payload),
+      receipt.issuer.issuer_public_key,
+      Buffer.from(receipt.receipt_signature.signature.slice("SIG:".length), "base64url")
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function buildGradeLedgerReceipt(input: GradeLedgerInput, studentId: string): GradeLedgerReceipt {
   const baseReceipt = buildBaseReceipt(input, studentId);
-  const receiptDigest = digest("RECEIPT", baseReceipt);
+  const receiptDigest = digest("RECEIPT", receiptCoreForDigest(baseReceipt as GradeLedgerReceipt));
+  const policyOfRecord: GradeLedgerReceipt["policy_of_record"] = {
+    policy_type: "novara_grade_policy_of_record",
+    course_rule_digest: baseReceipt.course_rule_digest,
+    course_rule_version: input.course_rule.version,
+    verifier_build_id: VERIFIER_BUILD_ID,
+    verifier_build_digest: VERIFIER_BUILD_DIGEST
+  };
+  const porDigest = digest("POLICY_OF_RECORD", policyOfRecord);
   const verifierOutputDigest = digest("VERIFIER_OUTPUT", {
     decision_id: baseReceipt.decision_id,
     output: baseReceipt.verdict.result,
     fail_codes: baseReceipt.verdict.fail_codes
   });
 
-  return {
+  const unsignedReceipt = {
     ...baseReceipt,
+    issuer: issuerInfo(),
+    policy_of_record: policyOfRecord,
+    por_digest: porDigest,
     verifier_execution: {
       verifier_operator: {
         type: "independent_third_party_mock",
@@ -317,7 +437,7 @@ export function buildGradeLedgerReceipt(input: GradeLedgerInput, studentId: stri
         operator_id_digest: digest("OPERATOR_ID", "novara_mock_education_reviewer_001"),
         operator_signature: "SIG:mock_operator_signature"
       },
-      verifier_build_digest: digest("VERIFIER_BUILD", "novara_grade_verifier_v0_1"),
+      verifier_build_digest: VERIFIER_BUILD_DIGEST,
       execution_time_utc: new Date().toISOString(),
       input_receipt_digest: receiptDigest,
       output: baseReceipt.verdict.result,
@@ -336,6 +456,11 @@ export function buildGradeLedgerReceipt(input: GradeLedgerInput, studentId: stri
       }),
       included_at_utc: new Date().toISOString()
     }
+  };
+
+  return {
+    ...unsignedReceipt,
+    receipt_signature: signReceipt(unsignedReceipt)
   };
 }
 
@@ -378,6 +503,10 @@ export function verifyGradeLedgerReceipt(receipt: GradeLedgerReceipt): {
 
   if (receipt.transparency_log_inclusion.receipt_digest !== expectedReceiptDigest) {
     failCodes.push("FAIL_TRANSPARENCY_LOG_RECEIPT_DIGEST_MISMATCH");
+  }
+
+  if (!verifyReceiptSignature(receipt)) {
+    failCodes.push("FAIL_RECEIPT_SIGNATURE_INVALID");
   }
 
   return {

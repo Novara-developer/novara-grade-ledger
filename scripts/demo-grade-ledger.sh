@@ -33,6 +33,7 @@ for (const check of data.checks) {
 
 data.verdict.result = "MATCH";
 data.verdict.fail_codes = [];
+data.declared_result.declared_total = "100.00";
 
 fs.writeFileSync(dst, JSON.stringify(data, null, 2) + "\n");
 console.log("Tampered receipt written:", dst);

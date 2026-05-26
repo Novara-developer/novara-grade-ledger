@@ -14,6 +14,7 @@ Novara Grade Ledger can now:
 - detect MATCH and MISMATCH
 - verify an existing receipt
 - detect tampered receipt records
+- verify a local demo issuer signature
 - run an automated test suite
 - run a complete demo script
 
@@ -22,6 +23,7 @@ Novara Grade Ledger can now:
 The working v0.1 implementation emits receipts with these main fields:
 
 - `receipt_type`
+- `schema_version`
 - `domain`
 - `decision_id`
 - `course_ref`
@@ -35,8 +37,14 @@ The working v0.1 implementation emits receipts with these main fields:
 - `checks`
 - `verdict.result`
 - `verdict.fail_codes`
+- `issuer`
+- `policy_of_record`
+- `por_digest`
+- `receipt_signature`
 - `verifier_execution`
 - `transparency_log_inclusion`
+
+Current `schema_version` is `0.1.1`. `policy_of_record` means Policy of Record in Novara and records the course rule and verifier build used for the receipt. The local demo issuer signature signs the receipt core fields, `schema_version`, `issuer`, `policy_of_record`, and `por_digest`; it excludes `receipt_signature`, `verifier_execution`, and `transparency_log_inclusion`.
 
 The current receipt schema does not include `grading_policy`, `declared_inputs`, or top-level `attendance_digest`.
 
@@ -58,6 +66,7 @@ NOVARA GRADE LEDGER TESTS
 MATCH receipt: MATCH
 Original mismatch receipt: MISMATCH
 Tampered receipt: MISMATCH
+Signature tampered receipt: MISMATCH
 
 PASS: all grade ledger checks passed
 ~~~
@@ -89,6 +98,7 @@ FAIL_VERDICT_RESULT_TAMPERED
 FAIL_VERDICT_FAIL_CODES_TAMPERED
 FAIL_RECEIPT_DIGEST_MISMATCH
 FAIL_TRANSPARENCY_LOG_RECEIPT_DIGEST_MISMATCH
+FAIL_RECEIPT_SIGNATURE_INVALID
 ~~~
 
 ## What Novara proves
@@ -104,7 +114,7 @@ Novara proves whether a specific grade decision had verifiable procedural eviden
 - UI is not complete yet.
 - Transparency log is still mock.
 - Independent verifier operator is still mock.
-- Signatures are still mock.
+- Signatures are local demo signatures only.
 - Dataset is synthetic sample data.
 - This is not a legal compliance guarantee.
 - This is not ISO/IEC 42001 certification.

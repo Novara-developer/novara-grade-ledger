@@ -22,9 +22,12 @@ This prototype can:
 - generate Decision Receipt JSON files
 - verify an existing receipt
 - detect tampered receipt records
+- verify a local demo issuer signature
 - run an automated test suite
 
 Current v0.1 receipts use `declared_result`, `computed_result`, `verdict.result`, `verdict.fail_codes`, `verifier_execution`, `transparency_log_inclusion`, and receipt digest fields.
+
+The current schema version is `0.1.1`. It adds a local demo issuer signature, `policy_of_record`, and `por_digest` while keeping `receipt_type` as `NOVARA_GRADE_LEDGER_RECEIPT_V0_1`.
 
 ## Run the Demo
 
@@ -54,6 +57,7 @@ NOVARA GRADE LEDGER TESTS
 MATCH receipt: MATCH
 Original mismatch receipt: MISMATCH
 Tampered receipt: MISMATCH
+Signature tampered receipt: MISMATCH
 
 PASS: all grade ledger checks passed
 ~~~
@@ -115,3 +119,4 @@ Confirmed:
 - MATCH receipt verifies as MATCH
 - original mismatch receipt verifies as MISMATCH
 - tampered receipt verifies as MISMATCH
+- receipt field tampering without re-signing returns `FAIL_RECEIPT_SIGNATURE_INVALID`

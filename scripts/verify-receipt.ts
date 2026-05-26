@@ -20,6 +20,8 @@ function main() {
   console.log("");
   console.log("Receipt:", receiptPath);
   console.log("Decision:", receipt.decision_id);
+  console.log("Schema:", receipt.schema_version || "unknown");
+  console.log("Issuer:", receipt.issuer?.issuer_id || "unknown");
   console.log("Result:", result.result);
   console.log("Fail codes:", result.fail_codes.length === 0 ? "NONE" : result.fail_codes.join(", "));
   console.log("Receipt digest:", result.receipt_digest);

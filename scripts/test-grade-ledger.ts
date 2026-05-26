@@ -46,10 +46,23 @@ assert(
   tamperedResult.fail_codes.includes("FAIL_RECEIPT_DIGEST_MISMATCH"),
   "Tampered receipt should include FAIL_RECEIPT_DIGEST_MISMATCH"
 );
+assert(
+  tamperedResult.fail_codes.includes("FAIL_RECEIPT_SIGNATURE_INVALID"),
+  "Tampered receipt should include FAIL_RECEIPT_SIGNATURE_INVALID"
+);
+const signatureTamperedReceipt: GradeLedgerReceipt = JSON.parse(JSON.stringify(matchReceipt));
+signatureTamperedReceipt.declared_result.declared_total = "99.99";
+const signatureTamperedResult = verifyGradeLedgerReceipt(signatureTamperedReceipt);
+assert(signatureTamperedResult.result === "MISMATCH", "Signature-tampered receipt should be MISMATCH");
+assert(
+  signatureTamperedResult.fail_codes.includes("FAIL_RECEIPT_SIGNATURE_INVALID"),
+  "Signature-tampered receipt should include FAIL_RECEIPT_SIGNATURE_INVALID"
+);
 console.log("NOVARA GRADE LEDGER TESTS");
 console.log("");
 console.log("MATCH receipt:", matchResult.result);
 console.log("Original mismatch receipt:", mismatchResult.result);
 console.log("Tampered receipt:", tamperedResult.result);
+console.log("Signature tampered receipt:", signatureTamperedResult.result);
 console.log("");
 console.log("PASS: all grade ledger checks passed");
