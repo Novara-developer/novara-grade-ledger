@@ -52,6 +52,8 @@ export type TeacherRulesRunnerV015Result = {
   receipts_dir: string;
   verification_results_path: string;
   index_path: string;
+  teacher_summary_path: string;
+  student_explanations_dir: string;
   receipts: GradeLedgerReceiptV015[];
   verification_results: {
     schema_version: "0.1.5";
@@ -380,6 +382,8 @@ function buildIndex(result: TeacherRulesRunnerV015Result): string {
     `output_dir=${result.output_dir}`,
     `grade_ledger_input=grade-ledger-input.json`,
     `verification_results=verification-results.json`,
+    `teacher_summary=teacher-summary.txt`,
+    `student_explanations=student-explanations/`,
     `receipt_count=${result.receipts.length}`,
     `verification_result=${result.verification_results.result}`,
     "",
@@ -388,6 +392,118 @@ function buildIndex(result: TeacherRulesRunnerV015Result): string {
       return `- ${receipt.student_id} receipts/${receipt.receipt_file} ${receipt.result}`;
     })
   ];
+
+  return lines.join("\n") + "\n";
+}
+
+function buildStudentExplanation(studentId: string, receipt: GradeLedgerReceiptV015): string {
+  const trace = receipt.rule_trace;
+  const lines = [
+    "Novara Grade Ledger v0.1.5 Student Explanation",
+    "",
+    `Student ID: ${studentId}`,
+    `Base weighted score: ${trace.base_score}`,
+    "",
+    "Rule applications:"
+  ];
+
+  trace.rule_applications.forEach((application, index) => {
+    lines.push(
+      `${index + 1}. ${application.rule_id} (${application.rule_type})`,
+      `   Before score: ${application.before_score}`
+    );
+
+    if (application.rule_type === "late_penalty" && application.delta !== undefined) {
+      lines.push(`   Late penalty delta: ${application.delta}`);
+    } else if (application.rule_type === "manual_adjustment" && application.delta !== undefined) {
+      lines.push(`   Manual adjustment delta: ${application.delta}`);
+    } else if (application.delta !== undefined) {
+      lines.push(`   Delta: ${application.delta}`);
+    }
+
+    if (application.verdict !== undefined) {
+      lines.push(`   Verdict: ${application.verdict}`);
+    }
+
+    lines.push(
+      `   After score: ${application.after_score}`,
+      `   Review required: ${application.requires_review ? "YES" : "NO"}`
+    );
+
+    if (application.review_required_reason !== undefined) {
+      lines.push(`   Review required reason (review_required_reason): ${application.review_required_reason}`);
+    }
+
+    if (application.teacher_reason !== undefined) {
+      lines.push(`   Teacher reason: ${application.teacher_reason}`);
+    }
+  });
+
+  lines.push(
+    "",
+    `Final score: ${trace.final_score_before_letter}`,
+    `Final letter grade: ${trace.final_letter_grade}`,
+    `Final pass status: ${trace.final_pass_status}`,
+    "",
+    "Novara records and verifies the calculation trail. Novara does not replace the teacher's judgment."
+  );
+
+  return lines.join("\n") + "\n";
+}
+
+function buildTeacherSummary(
+  input: GradeLedgerInput,
+  result: TeacherRulesRunnerV015Result
+): string {
+  const receiptByStudent = new Map(
+    result.verification_results.receipts.map((verification, index) => [verification.student_id, result.receipts[index]])
+  );
+  const studentIds = result.verification_results.receipts.map((verification) => verification.student_id);
+  const lines = [
+    "Novara Grade Ledger v0.1.5 Teacher Summary",
+    "",
+    `Course ID: ${input.course_rule.course_id}`,
+    `Course title: ${input.course_rule.title}`,
+    `Course version: ${input.course_rule.version}`,
+    `Number of students: ${studentIds.length}`,
+    `Number of receipts: ${result.receipts.length}`,
+    `Verification result: ${result.verification_results.result}`,
+    `MATCH receipts: ${result.verification_results.match_count}`,
+    `MISMATCH receipts: ${result.verification_results.mismatch_count}`,
+    "",
+    "Students:",
+    ...studentIds.map((studentId) => `- ${studentId}`)
+  ];
+
+  for (const studentId of studentIds) {
+    const receipt = receiptByStudent.get(studentId);
+
+    if (!receipt) {
+      throw new Error(`Could not resolve receipt for student ${studentId}.`);
+    }
+
+    const reviewApplications = receipt.rule_trace.rule_applications.filter((application) => application.requires_review);
+    lines.push(
+      "",
+      `Student: ${studentId}`,
+      `Final score: ${receipt.rule_trace.final_score_before_letter}`,
+      `Final letter grade: ${receipt.rule_trace.final_letter_grade}`,
+      `Final pass status: ${receipt.rule_trace.final_pass_status}`,
+      `Review required: ${reviewApplications.length > 0 ? "YES" : "NO"}`,
+      `Rule applications requiring review: ${
+        reviewApplications.length === 0
+          ? "none"
+          : reviewApplications
+              .map((application) => {
+                const reason = application.review_required_reason
+                  ? `; reason=${application.review_required_reason}`
+                  : "";
+                return `${application.rule_id} (${application.rule_type}${reason})`;
+              })
+              .join(", ")
+      }`
+    );
+  }
 
   return lines.join("\n") + "\n";
 }
@@ -403,6 +519,7 @@ export function runTeacherRulesRunnerV015(options: {
   const ruleFactsPath = options.ruleFactsPath || DEFAULT_RULE_FACTS_PATH;
   const outDir = options.outDir || DEFAULT_OUT_DIR;
   const receiptsDir = join(outDir, "receipts");
+  const studentExplanationsDir = join(outDir, "student-explanations");
 
   const rules = parseTeacherRulesCsvV015(readFileSync(rulesPath, "utf8"), rulesPath);
   const facts = parseRuleFactsCsvV015(readFileSync(ruleFactsPath, "utf8"), rules, ruleFactsPath);
@@ -415,10 +532,12 @@ export function runTeacherRulesRunnerV015(options: {
 
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(receiptsDir, { recursive: true });
+  mkdirSync(studentExplanationsDir, { recursive: true });
 
   const gradeLedgerInputPath = join(outDir, "grade-ledger-input.json");
   const verificationResultsPath = join(outDir, "verification-results.json");
   const indexPath = join(outDir, "index.txt");
+  const teacherSummaryPath = join(outDir, "teacher-summary.txt");
   writeJson(gradeLedgerInputPath, input);
 
   const receipts = studentIdsFromScores(input.scores).map((studentId) => {
@@ -460,12 +579,22 @@ export function runTeacherRulesRunnerV015(options: {
     receipts_dir: receiptsDir,
     verification_results_path: verificationResultsPath,
     index_path: indexPath,
+    teacher_summary_path: teacherSummaryPath,
+    student_explanations_dir: studentExplanationsDir,
     receipts,
     verification_results: verificationResults
   };
 
   writeJson(verificationResultsPath, verificationResults);
   writeFileSync(indexPath, buildIndex(result), "utf8");
+  writeFileSync(teacherSummaryPath, buildTeacherSummary(input, result), "utf8");
+  result.verification_results.receipts.forEach((verification, index) => {
+    writeFileSync(
+      join(studentExplanationsDir, `${verification.student_id}.txt`),
+      buildStudentExplanation(verification.student_id, receipts[index]),
+      "utf8"
+    );
+  });
 
   return result;
 }
