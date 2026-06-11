@@ -1,8 +1,10 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync, existsSync } from "fs";
 import { join } from "path";
 import {
+  verifyHumanReviewNote,
   verifyGradeLedgerReceipt,
-  type GradeLedgerReceipt
+  type GradeLedgerReceipt,
+  type HumanReviewNote
 } from "../shared/gradeLedgerEngine";
 
 type TamperReport = {
@@ -11,6 +13,14 @@ type TamperReport = {
   result: "MATCH" | "MISMATCH";
   fail_codes: string[];
   receipt_digest: string;
+};
+
+type ReviewNoteReport = {
+  review_status: string;
+  review_required: boolean;
+  verification_result: "MATCH" | "MISMATCH";
+  fail_codes: string[];
+  review_note_digest: string;
 };
 
 function escapeHtml(value: string): string {
@@ -31,9 +41,38 @@ function readReceipts(): GradeLedgerReceipt[] {
   const files = readdirSync(dir)
     .filter((file) => file.endsWith(".json"))
     .filter((file) => !file.includes("TAMPERED"))
+    .filter((file) => !file.includes("HUMAN-REVIEW-NOTE"))
     .sort();
 
   return files.map((file) => readJsonReceipt(join(dir, file)));
+}
+
+function readReviewNoteReports(receipts: GradeLedgerReceipt[]): Map<string, ReviewNoteReport> {
+  const dir = "out/grade-ledger";
+  const receiptByDecisionId = new Map(receipts.map((receipt) => [receipt.decision_id, receipt]));
+  const reports = new Map<string, ReviewNoteReport>();
+  const files = readdirSync(dir)
+    .filter((file) => file.endsWith("-HUMAN-REVIEW-NOTE.json"))
+    .sort();
+
+  for (const file of files) {
+    const path = join(dir, file);
+    const note = JSON.parse(readFileSync(path, "utf8")) as HumanReviewNote;
+    const receipt = receiptByDecisionId.get(note.decision_id);
+
+    if (!receipt) continue;
+
+    const verification = verifyHumanReviewNote(note, receipt);
+    reports.set(note.decision_id, {
+      review_status: note.review_status,
+      review_required: note.review_status !== "NOT_REQUIRED",
+      verification_result: verification.result,
+      fail_codes: verification.fail_codes,
+      review_note_digest: verification.review_note_digest
+    });
+  }
+
+  return reports;
 }
 
 function createTamperedReceiptIfNeeded(): string | null {
@@ -112,6 +151,24 @@ function signatureSummary(receipt: GradeLedgerReceipt): string {
   ].join("");
 }
 
+function reviewNoteSummary(reviewNote: ReviewNoteReport | undefined): string {
+  if (!reviewNote) {
+    return `
+      <h3>Human Review</h3>
+      <p>Status: <span class="none">NO NOTE</span></p>
+      <p>Required: <span class="none">UNKNOWN</span></p>
+    `;
+  }
+
+  return `
+    <h3>Human Review</h3>
+    <p>Status: <code>${escapeHtml(reviewNote.review_status)}</code></p>
+    <p>Required: ${escapeHtml(reviewNote.review_required ? "YES" : "NO")}</p>
+    <p>Note verification: ${badge(reviewNote.verification_result)}</p>
+    <p>Fail codes: ${failCodes(reviewNote.fail_codes)}</p>
+  `;
+}
+
 function checks(receipt: GradeLedgerReceipt): string {
   return receipt.checks
     .map((check) => {
@@ -129,7 +186,7 @@ function checks(receipt: GradeLedgerReceipt): string {
     .join("");
 }
 
-function receiptCard(receipt: GradeLedgerReceipt): string {
+function receiptCard(receipt: GradeLedgerReceipt, reviewNote: ReviewNoteReport | undefined): string {
   return `
     <section class="card">
       <div class="card-header">
@@ -158,6 +215,10 @@ function receiptCard(receipt: GradeLedgerReceipt): string {
         <div>
           <h3>Fail Codes</h3>
           <p>${receiptFailCodes(receipt)}</p>
+        </div>
+
+        <div>
+          ${reviewNoteSummary(reviewNote)}
         </div>
       </div>
 
@@ -228,6 +289,7 @@ function main() {
   mkdirSync("out/grade-ledger", { recursive: true });
 
   const receipts = readReceipts();
+  const reviewNoteReports = readReviewNoteReports(receipts);
   const tamperReports = readTamperReports();
 
   const matchCount = receipts.filter((receipt) => receipt.verdict.result === "MATCH").length;
@@ -420,7 +482,7 @@ function main() {
   ${tamperReports.map(tamperCard).join("\n")}
 
   <h1>Grade Receipts</h1>
-  ${receipts.map(receiptCard).join("\n")}
+  ${receipts.map((receipt) => receiptCard(receipt, reviewNoteReports.get(receipt.decision_id))).join("\n")}
 </body>
 </html>`;
 

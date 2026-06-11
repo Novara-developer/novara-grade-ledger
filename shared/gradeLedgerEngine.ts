@@ -123,6 +123,44 @@ export type GradeLedgerReceipt = {
   };
 };
 
+export type HumanReviewStatus =
+  | "NOT_REQUIRED"
+  | "REVIEW_REQUIRED"
+  | "REVIEWED_NO_CHANGE"
+  | "REVIEWED_CHANGED"
+  | "ESCALATED";
+
+export type HumanReviewReasonCode =
+  | "CALCULATION_MISMATCH"
+  | "LETTER_GRADE_MISMATCH"
+  | "STUDENT_QUESTION"
+  | "POLICY_EXCEPTION"
+  | "HUMAN_JUDGMENT_REQUIRED";
+
+export type HumanReviewerRole = "teacher_mock" | "department_mock" | "auditor_mock";
+
+export type HumanReviewNote = {
+  schema_version: "0.1.3";
+  review_note_type: "NOVARA_GRADE_HUMAN_REVIEW_NOTE_V0_1_3";
+  decision_id: string;
+  linked_receipt_digest: string;
+  student_ref: string;
+  course_ref: string;
+  review_status: HumanReviewStatus;
+  reviewer_role: HumanReviewerRole;
+  reason_codes: HumanReviewReasonCode[];
+  review_summary: string;
+  created_at_utc: string;
+  review_note_digest: string;
+};
+
+export type HumanReviewNoteInput = {
+  review_status: HumanReviewStatus;
+  reviewer_role: HumanReviewerRole;
+  reason_codes: HumanReviewReasonCode[];
+  review_summary: string;
+};
+
 const SCHEMA_VERSION = "0.1.1" as const;
 const VERIFIER_BUILD_ID = "novara_grade_verifier_v0_1_1" as const;
 const VERIFIER_BUILD_DIGEST = digest("VERIFIER_BUILD", VERIFIER_BUILD_ID);
@@ -358,6 +396,22 @@ function receiptCoreForDigest(receipt: GradeLedgerReceipt) {
   };
 }
 
+function reviewNoteCoreForDigest(note: Omit<HumanReviewNote, "review_note_digest">) {
+  return {
+    schema_version: note.schema_version,
+    review_note_type: note.review_note_type,
+    decision_id: note.decision_id,
+    linked_receipt_digest: note.linked_receipt_digest,
+    student_ref: note.student_ref,
+    course_ref: note.course_ref,
+    review_status: note.review_status,
+    reviewer_role: note.reviewer_role,
+    reason_codes: note.reason_codes,
+    review_summary: note.review_summary,
+    created_at_utc: note.created_at_utc
+  };
+}
+
 function issuerInfo(): GradeLedgerReceipt["issuer"] {
   return {
     issuer_id: "novara_local_grade_ledger_demo",
@@ -530,5 +584,76 @@ export function verifyGradeLedgerReceipt(receipt: GradeLedgerReceipt): {
     result: failCodes.length === 0 ? "MATCH" : "MISMATCH",
     fail_codes: failCodes,
     receipt_digest: expectedReceiptDigest
+  };
+}
+
+export function buildHumanReviewNote(
+  receipt: GradeLedgerReceipt,
+  input: HumanReviewNoteInput
+): HumanReviewNote {
+  const receiptVerification = verifyGradeLedgerReceipt(receipt);
+  const unsignedNote: Omit<HumanReviewNote, "review_note_digest"> = {
+    schema_version: "0.1.3",
+    review_note_type: "NOVARA_GRADE_HUMAN_REVIEW_NOTE_V0_1_3",
+    decision_id: receipt.decision_id,
+    linked_receipt_digest: receiptVerification.receipt_digest,
+    student_ref: receipt.student_ref,
+    course_ref: receipt.course_ref,
+    review_status: input.review_status,
+    reviewer_role: input.reviewer_role,
+    reason_codes: input.reason_codes,
+    review_summary: input.review_summary,
+    created_at_utc: generatedTimeUtc()
+  };
+
+  return {
+    ...unsignedNote,
+    review_note_digest: digest("HUMAN_REVIEW_NOTE", reviewNoteCoreForDigest(unsignedNote))
+  };
+}
+
+export function verifyHumanReviewNote(
+  note: HumanReviewNote,
+  receipt: GradeLedgerReceipt
+): {
+  result: "MATCH" | "MISMATCH";
+  fail_codes: string[];
+  review_note_digest: string;
+  linked_receipt_digest: string;
+} {
+  const failCodes: string[] = [];
+  const receiptDigest = verifyGradeLedgerReceipt(receipt).receipt_digest;
+
+  if (note.linked_receipt_digest !== receiptDigest) {
+    failCodes.push("FAIL_REVIEW_NOTE_RECEIPT_DIGEST_MISMATCH");
+  }
+
+  if (note.decision_id !== receipt.decision_id) {
+    failCodes.push("FAIL_REVIEW_NOTE_DECISION_ID_MISMATCH");
+  }
+
+  if (note.student_ref !== receipt.student_ref) {
+    failCodes.push("FAIL_REVIEW_NOTE_STUDENT_REF_MISMATCH");
+  }
+
+  if (note.course_ref !== receipt.course_ref) {
+    failCodes.push("FAIL_REVIEW_NOTE_COURSE_REF_MISMATCH");
+  }
+
+  const { review_note_digest: _storedDigest, ...noteWithoutDigest } = note;
+  const expectedNoteDigest = digest(
+    "HUMAN_REVIEW_NOTE",
+    reviewNoteCoreForDigest(noteWithoutDigest)
+  );
+
+  if (note.review_note_digest !== expectedNoteDigest) {
+    failCodes.push("FAIL_REVIEW_NOTE_DIGEST_MISMATCH");
+  }
+
+  return {
+    result: failCodes.length === 0 ? "MATCH" : "MISMATCH",
+    fail_codes: failCodes,
+    review_note_digest: expectedNoteDigest,
+    linked_receipt_digest: receiptDigest
   };
 }
