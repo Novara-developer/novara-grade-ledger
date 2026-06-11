@@ -10,6 +10,7 @@ import {
   buildRuleTraceV015,
   parseRuleFactsCsvV015,
   parseTeacherRulesCsvV015,
+  type RuleApplication,
   type RuleFact,
   type TeacherRule
 } from "../shared/teacherRulesV015";
@@ -46,6 +47,33 @@ type VerificationResult = {
   receipt_digest: string;
 };
 
+type HumanReviewNoteV015 = {
+  schema_version: "0.1.5";
+  note_type: "NOVARA_HUMAN_REVIEW_NOTE_V0_1_5";
+  decision_id: string;
+  student_id: string;
+  course_id: string;
+  linked_receipt_digest: string;
+  review_status: "REVIEW_REQUIRED";
+  review_required_reasons: string[];
+  teacher_judgment_applications: RuleApplication[];
+  teacher_reasons: string[];
+};
+
+type HumanReviewNoteIndexV015 = {
+  schema_version: "0.1.5";
+  index_type: "NOVARA_HUMAN_REVIEW_NOTE_INDEX_V0_1_5";
+  review_note_count: number;
+  review_notes: Array<{
+    decision_id: string;
+    student_id: string;
+    course_id: string;
+    linked_receipt_digest: string;
+    review_status: "REVIEW_REQUIRED";
+    review_note_file: string;
+  }>;
+};
+
 export type TeacherRulesRunnerV015Result = {
   output_dir: string;
   grade_ledger_input_path: string;
@@ -54,7 +82,10 @@ export type TeacherRulesRunnerV015Result = {
   index_path: string;
   teacher_summary_path: string;
   student_explanations_dir: string;
+  review_notes_dir: string;
+  review_notes_index_path: string;
   receipts: GradeLedgerReceiptV015[];
+  review_notes: HumanReviewNoteV015[];
   verification_results: {
     schema_version: "0.1.5";
     result: "MATCH" | "MISMATCH";
@@ -375,6 +406,46 @@ function writeJson(path: string, value: unknown): void {
   writeFileSync(path, JSON.stringify(value, null, 2) + "\n", "utf8");
 }
 
+function isNoOpManualAdjustment(application: RuleApplication): boolean {
+  return application.rule_type === "manual_adjustment" &&
+    Number(application.delta) === 0 &&
+    application.teacher_reason === "No manual adjustment recorded.";
+}
+
+function buildHumanReviewNoteV015(
+  receipt: GradeLedgerReceiptV015,
+  studentId: string,
+  courseId: string,
+  linkedReceiptDigest: string
+): HumanReviewNoteV015 | undefined {
+  const reviewApplications = receipt.rule_trace.rule_applications.filter(
+    (application) => application.requires_review && !isNoOpManualAdjustment(application)
+  );
+
+  if (reviewApplications.length === 0) {
+    return undefined;
+  }
+
+  return {
+    schema_version: "0.1.5",
+    note_type: "NOVARA_HUMAN_REVIEW_NOTE_V0_1_5",
+    decision_id: receipt.decision_id,
+    student_id: studentId,
+    course_id: courseId,
+    linked_receipt_digest: linkedReceiptDigest,
+    review_status: "REVIEW_REQUIRED",
+    review_required_reasons: [...new Set(
+      reviewApplications.map((application) => application.review_required_reason || application.rule_type)
+    )],
+    teacher_judgment_applications: reviewApplications.filter((application) => application.teacher_judgment),
+    teacher_reasons: [...new Set(
+      reviewApplications
+        .map((application) => application.teacher_reason)
+        .filter((reason): reason is string => reason !== undefined)
+    )]
+  };
+}
+
 function buildIndex(result: TeacherRulesRunnerV015Result): string {
   const lines = [
     "Novara Grade Ledger v0.1.5 Teacher Rules Run",
@@ -384,7 +455,10 @@ function buildIndex(result: TeacherRulesRunnerV015Result): string {
     `verification_results=verification-results.json`,
     `teacher_summary=teacher-summary.txt`,
     `student_explanations=student-explanations/`,
+    `review_notes=review-notes/`,
+    `review_notes_index=review-notes-index.json`,
     `receipt_count=${result.receipts.length}`,
+    `review_note_count=${result.review_notes.length}`,
     `verification_result=${result.verification_results.result}`,
     "",
     "Receipts:",
@@ -520,6 +594,7 @@ export function runTeacherRulesRunnerV015(options: {
   const outDir = options.outDir || DEFAULT_OUT_DIR;
   const receiptsDir = join(outDir, "receipts");
   const studentExplanationsDir = join(outDir, "student-explanations");
+  const reviewNotesDir = join(outDir, "review-notes");
 
   const rules = parseTeacherRulesCsvV015(readFileSync(rulesPath, "utf8"), rulesPath);
   const facts = parseRuleFactsCsvV015(readFileSync(ruleFactsPath, "utf8"), rules, ruleFactsPath);
@@ -533,11 +608,13 @@ export function runTeacherRulesRunnerV015(options: {
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(receiptsDir, { recursive: true });
   mkdirSync(studentExplanationsDir, { recursive: true });
+  mkdirSync(reviewNotesDir, { recursive: true });
 
   const gradeLedgerInputPath = join(outDir, "grade-ledger-input.json");
   const verificationResultsPath = join(outDir, "verification-results.json");
   const indexPath = join(outDir, "index.txt");
   const teacherSummaryPath = join(outDir, "teacher-summary.txt");
+  const reviewNotesIndexPath = join(outDir, "review-notes-index.json");
   writeJson(gradeLedgerInputPath, input);
 
   const receipts = studentIdsFromScores(input.scores).map((studentId) => {
@@ -573,6 +650,32 @@ export function runTeacherRulesRunnerV015(options: {
     receipts: receiptResults
   };
 
+  const reviewNotes = receipts.flatMap((receipt, index) => {
+    const verification = receiptResults[index];
+    const note = buildHumanReviewNoteV015(
+      receipt,
+      verification.student_id,
+      input.course_rule.course_id,
+      verification.receipt_digest
+    );
+
+    return note ? [note] : [];
+  });
+
+  const reviewNotesIndex: HumanReviewNoteIndexV015 = {
+    schema_version: "0.1.5",
+    index_type: "NOVARA_HUMAN_REVIEW_NOTE_INDEX_V0_1_5",
+    review_note_count: reviewNotes.length,
+    review_notes: reviewNotes.map((note) => ({
+      decision_id: note.decision_id,
+      student_id: note.student_id,
+      course_id: note.course_id,
+      linked_receipt_digest: note.linked_receipt_digest,
+      review_status: note.review_status,
+      review_note_file: `review-notes/${note.student_id}.json`
+    }))
+  };
+
   const result: TeacherRulesRunnerV015Result = {
     output_dir: outDir,
     grade_ledger_input_path: gradeLedgerInputPath,
@@ -581,11 +684,16 @@ export function runTeacherRulesRunnerV015(options: {
     index_path: indexPath,
     teacher_summary_path: teacherSummaryPath,
     student_explanations_dir: studentExplanationsDir,
+    review_notes_dir: reviewNotesDir,
+    review_notes_index_path: reviewNotesIndexPath,
     receipts,
+    review_notes: reviewNotes,
     verification_results: verificationResults
   };
 
   writeJson(verificationResultsPath, verificationResults);
+  reviewNotes.forEach((note) => writeJson(join(reviewNotesDir, `${note.student_id}.json`), note));
+  writeJson(reviewNotesIndexPath, reviewNotesIndex);
   writeFileSync(indexPath, buildIndex(result), "utf8");
   writeFileSync(teacherSummaryPath, buildTeacherSummary(input, result), "utf8");
   result.verification_results.receipts.forEach((verification, index) => {
