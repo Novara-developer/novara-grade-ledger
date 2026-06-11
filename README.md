@@ -62,6 +62,17 @@ Signature tampered receipt: MISMATCH
 PASS: all grade ledger checks passed
 ~~~
 
+## Deterministic Auditor Pack
+
+v0.1.2 adds a deterministic auditor pack flow for the local prototype. It uses `NOVARA_FIXED_TIME_UTC=2026-05-26T00:00:00.000Z` for generated receipt timestamps, verifier execution timestamps, transparency log inclusion timestamps, manifest timestamps, release attestation timestamps, and package file modification times.
+
+~~~bash
+npm run pack:auditor:v0.1.2
+npm run test:auditor-pack:v0.1.2
+~~~
+
+The verification command builds the v0.1.2 auditor pack twice from clean output paths and confirms both ZIP SHA-256 hashes match.
+
 ## Generate Receipts
 
 ~~~bash

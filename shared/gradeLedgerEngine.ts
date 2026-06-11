@@ -138,6 +138,22 @@ const DEMO_ISSUER_PRIVATE_KEY = [
   "-----END PRIVATE KEY-----"
 ].join("\n");
 
+function generatedTimeUtc(): string {
+  const fixedTime = process.env.NOVARA_FIXED_TIME_UTC;
+
+  if (!fixedTime) {
+    return new Date().toISOString();
+  }
+
+  const fixedDate = new Date(fixedTime);
+
+  if (!Number.isFinite(fixedDate.getTime())) {
+    throw new Error("NOVARA_FIXED_TIME_UTC must be a valid UTC timestamp");
+  }
+
+  return fixedDate.toISOString();
+}
+
 function canonicalize(value: unknown): string {
   if (value === undefined) return "null";
   if (value === null) return "null";
@@ -243,7 +259,7 @@ function computeTotal(courseRule: CourseRule, studentScores: ScoreEvent[]): {
   };
 }
 
-function buildBaseReceipt(input: GradeLedgerInput, studentId: string) {
+function buildBaseReceipt(input: GradeLedgerInput, studentId: string, decisionTimeUtc: string) {
   const courseRule = input.course_rule;
   const studentScores = input.scores.filter((score) => score.student_id === studentId);
   const finalGrade = input.final_grades.find((record) => record.student_id === studentId);
@@ -302,7 +318,7 @@ function buildBaseReceipt(input: GradeLedgerInput, studentId: string) {
     decision_id: "GRADE-" + courseRule.course_id + "-" + studentId,
     course_ref: digest("COURSE", courseRule.course_id),
     student_ref: digest("STUDENT", studentId),
-    decision_time_utc: new Date().toISOString(),
+    decision_time_utc: decisionTimeUtc,
     course_rule_digest: digest("COURSE_RULE", courseRule),
     score_digest: digest("SCORES", studentScores),
     final_grade_digest: digest("FINAL_GRADE", finalGrade),
@@ -409,7 +425,8 @@ function verifyReceiptSignature(receipt: GradeLedgerReceipt): boolean {
 }
 
 export function buildGradeLedgerReceipt(input: GradeLedgerInput, studentId: string): GradeLedgerReceipt {
-  const baseReceipt = buildBaseReceipt(input, studentId);
+  const receiptTimeUtc = generatedTimeUtc();
+  const baseReceipt = buildBaseReceipt(input, studentId, receiptTimeUtc);
   const receiptDigest = digest("RECEIPT", receiptCoreForDigest(baseReceipt as GradeLedgerReceipt));
   const policyOfRecord: GradeLedgerReceipt["policy_of_record"] = {
     policy_type: "novara_grade_policy_of_record",
@@ -425,7 +442,7 @@ export function buildGradeLedgerReceipt(input: GradeLedgerInput, studentId: stri
     fail_codes: baseReceipt.verdict.fail_codes
   });
 
-  const unsignedReceipt = {
+  const unsignedReceipt: Omit<GradeLedgerReceipt, "receipt_signature"> = {
     ...baseReceipt,
     issuer: issuerInfo(),
     policy_of_record: policyOfRecord,
@@ -438,7 +455,7 @@ export function buildGradeLedgerReceipt(input: GradeLedgerInput, studentId: stri
         operator_signature: "SIG:mock_operator_signature"
       },
       verifier_build_digest: VERIFIER_BUILD_DIGEST,
-      execution_time_utc: new Date().toISOString(),
+      execution_time_utc: receiptTimeUtc,
       input_receipt_digest: receiptDigest,
       output: baseReceipt.verdict.result,
       output_digest: verifierOutputDigest
@@ -454,7 +471,7 @@ export function buildGradeLedgerReceipt(input: GradeLedgerInput, studentId: stri
         receipt_digest: receiptDigest,
         position: 1
       }),
-      included_at_utc: new Date().toISOString()
+      included_at_utc: receiptTimeUtc
     }
   };
 
