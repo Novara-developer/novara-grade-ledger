@@ -1,5 +1,5 @@
-import { existsSync, readdirSync, readFileSync } from "fs";
-import { basename } from "path";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "fs";
+import { basename, join } from "path";
 import {
   verifyGradeLedgerReceipt,
   verifyHumanReviewNote,
@@ -114,6 +114,33 @@ function assertGeneratedOutputs(result: TeacherStarterKitResult, expectedWeightM
   assertNoRawStudentIdsInPublicOutputs(result);
 }
 
+function writeInvalidAssignmentCase(caseName: string, csv: string): string {
+  const dir = join("out", "teacher-starter-kit-invalid-test", caseName);
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true });
+  const path = join(dir, "assignment.csv");
+  writeFileSync(path, csv.trim() + "\n", "utf8");
+  return path;
+}
+
+function assertInvalidAssignment(caseName: string, csv: string, expectedMessage: string): void {
+  const assignmentPath = writeInvalidAssignmentCase(caseName, csv);
+
+  try {
+    runTeacherStarterKit({
+      assignmentPath,
+      outDir: join("out", "teacher-starter-kit-invalid-test", caseName, "generated")
+    });
+    assert(false, `${caseName} should fail`);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    assert(
+      message.includes(expectedMessage),
+      `${caseName} should include "${expectedMessage}", got "${message}"`
+    );
+  }
+}
+
 const assignmentResult = runTeacherStarterKit({
   assignmentPath: "data/teacher-starter-kit/assignment.csv",
   outDir: "out/teacher-starter-kit"
@@ -122,6 +149,16 @@ assertGeneratedOutputs(assignmentResult, "provided_by_assignment_csv");
 assert(
   readFileSync(assignmentResult.teacherSummaryPath, "utf8").includes("Weights were provided by assignment.csv."),
   "teacher summary should disclose assignment.csv weights"
+);
+
+const noWeightResult = runTeacherStarterKit({
+  assignmentPath: "data/teacher-starter-kit/assignment-no-weight.csv",
+  outDir: "out/teacher-starter-kit-no-weight-test"
+});
+assertGeneratedOutputs(noWeightResult, "inferred_equal");
+assert(
+  readFileSync(noWeightResult.teacherSummaryPath, "utf8").includes("Weights were inferred equally across assignment.csv components."),
+  "teacher summary should disclose inferred equal weights"
 );
 
 const twoFileResult = runTeacherStarterKit({
@@ -136,9 +173,70 @@ assert(
   "teacher summary should disclose rubric.csv weights"
 );
 
+assertInvalidAssignment(
+  "missing-raw-score",
+  `
+course_id,title,version,student_id,component_name,component_weight,raw_score,max_score,teacher_memo
+WRITING101,Short Essay Assignment,v1,STUDENT_A,Content,50,34,40,
+WRITING101,Short Essay Assignment,v1,STUDENT_A,Structure,50,17,20,
+WRITING101,Short Essay Assignment,v1,STUDENT_B,Content,50,,40,
+WRITING101,Short Essay Assignment,v1,STUDENT_B,Structure,50,15,20,
+`,
+  "row 4: raw_score is missing"
+);
+
+assertInvalidAssignment(
+  "zero-max-score",
+  `
+course_id,title,version,student_id,component_name,component_weight,raw_score,max_score,teacher_memo
+WRITING101,Short Essay Assignment,v1,STUDENT_A,Content,50,34,40,
+WRITING101,Short Essay Assignment,v1,STUDENT_A,Structure,50,17,20,
+WRITING101,Short Essay Assignment,v1,STUDENT_B,Content,50,30,0,
+WRITING101,Short Essay Assignment,v1,STUDENT_B,Structure,50,15,20,
+`,
+  "max_score must be greater than 0"
+);
+
+assertInvalidAssignment(
+  "component-weight-total",
+  `
+course_id,title,version,student_id,component_name,component_weight,raw_score,max_score,teacher_memo
+WRITING101,Short Essay Assignment,v1,STUDENT_A,Content,40,34,40,
+WRITING101,Short Essay Assignment,v1,STUDENT_A,Structure,40,17,20,
+WRITING101,Short Essay Assignment,v1,STUDENT_B,Content,40,30,40,
+WRITING101,Short Essay Assignment,v1,STUDENT_B,Structure,40,15,20,
+`,
+  "component_weight values must sum to 100"
+);
+
+assertInvalidAssignment(
+  "duplicate-student-component",
+  `
+course_id,title,version,student_id,component_name,component_weight,raw_score,max_score,teacher_memo
+WRITING101,Short Essay Assignment,v1,STUDENT_A,Content,50,34,40,
+WRITING101,Short Essay Assignment,v1,STUDENT_A,Content,50,35,40,
+WRITING101,Short Essay Assignment,v1,STUDENT_A,Structure,50,17,20,
+WRITING101,Short Essay Assignment,v1,STUDENT_B,Content,50,30,40,
+WRITING101,Short Essay Assignment,v1,STUDENT_B,Structure,50,15,20,
+`,
+  "has more than one score for component"
+);
+
+assertInvalidAssignment(
+  "missing-component",
+  `
+course_id,title,version,student_id,component_name,component_weight,raw_score,max_score,teacher_memo
+WRITING101,Short Essay Assignment,v1,STUDENT_A,Content,50,34,40,
+WRITING101,Short Essay Assignment,v1,STUDENT_A,Structure,50,17,20,
+WRITING101,Short Essay Assignment,v1,STUDENT_B,Content,50,30,40,
+`,
+  "is missing score for component"
+);
+
 console.log("NOVARA TEACHER STARTER KIT TESTS");
 console.log("");
 console.log("assignment.csv students:", assignmentResult.outputs.length);
+console.log("assignment-no-weight.csv students:", noWeightResult.outputs.length);
 console.log("two-file students:", twoFileResult.outputs.length);
 console.log("Teacher-ready:", assignmentResult.teacherReadyPath);
 console.log("Demo pack:", assignmentResult.demoPackPath);
