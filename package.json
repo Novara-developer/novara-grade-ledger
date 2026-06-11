@@ -21,6 +21,8 @@
     "generate:review-notes": "tsx scripts/generate-review-notes.ts",
     "verify:review-note": "tsx scripts/verify-review-note.ts",
     "test:review-note": "tsx scripts/test-review-note.ts",
+    "teacher:starter-kit": "tsx scripts/teacher-starter-kit.ts",
+    "test:teacher-starter-kit": "tsx scripts/test-teacher-starter-kit.ts",
     "demo:grade": "bash scripts/demo-grade-ledger.sh",
     "test:grade": "tsx scripts/test-grade-ledger.ts",
     "report:grade": "npm run verify:grade && tsx scripts/build-grade-ledger-report.ts",

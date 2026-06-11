@@ -1,0 +1,13 @@
+student_id,component_id,raw_score,max_score,teacher_memo
+STUDENT_A,content,34,40,Good content development; structure can be tightened.
+STUDENT_A,structure,17,20,
+STUDENT_A,expression,16,20,
+STUDENT_A,submission,18,20,
+STUDENT_B,content,30,40,Meets the assignment goals with room for clearer examples.
+STUDENT_B,structure,15,20,
+STUDENT_B,expression,15,20,
+STUDENT_B,submission,20,20,
+STUDENT_C,content,38,40,
+STUDENT_C,structure,19,20,
+STUDENT_C,expression,18,20,
+STUDENT_C,submission,20,20,
