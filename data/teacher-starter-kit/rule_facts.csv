@@ -2,4 +2,6 @@ student_id,rule_id,fact_name,fact_value,teacher_reason
 STUDENT_A,R2,days_late,0,
 STUDENT_B,R2,days_late,2,
 STUDENT_C,R2,days_late,0,
+STUDENT_A,R3,manual_adjustment_points,0,No manual adjustment recorded.
 STUDENT_B,R3,manual_adjustment_points,3,Strong improvement confirmed by teacher.
+STUDENT_C,R3,manual_adjustment_points,0,No manual adjustment recorded.

@@ -28,7 +28,7 @@ function assertThrows(name: string, action: () => void, expectedMessage: string)
 const valid = readTeacherRulesV015();
 
 assert(valid.rules.length === 4, "valid rules.csv should parse four rules");
-assert(valid.facts.length === 4, "valid rule_facts.csv should parse four facts");
+assert(valid.facts.length === 6, "valid rule_facts.csv should parse six explicit facts");
 assert(valid.rules[0].rule_type === "min_required", "rules should be sorted after base weighted_sum order");
 assert(valid.rules[1].rule_type === "late_penalty", "late_penalty should follow min_required");
 assert(valid.rules[2].rule_type === "manual_adjustment", "manual_adjustment should follow late_penalty");
@@ -39,7 +39,9 @@ assert(!!manualAdjustmentRule, "manual_adjustment rule should exist");
 assert(manualAdjustmentRule?.requires_review === true, "manual_adjustment must require review");
 assert(manualAdjustmentRule?.value === undefined, "manual_adjustment value must not come from rules.csv");
 
-const manualAdjustmentFact = valid.facts.find((fact) => fact.rule_id === manualAdjustmentRule?.rule_id);
+const manualAdjustmentFact = valid.facts.find(
+  (fact) => fact.student_id === "STUDENT_B" && fact.rule_id === manualAdjustmentRule?.rule_id
+);
 assert(!!manualAdjustmentFact, "manual_adjustment fact should exist");
 assert(manualAdjustmentFact?.fact_name === "manual_adjustment_points", "manual_adjustment fact should carry adjustment points");
 assert(manualAdjustmentFact?.fact_value === 3, "manual_adjustment fact should carry per-student adjustment value");
@@ -47,6 +49,20 @@ assert(
   manualAdjustmentFact?.teacher_reason === "Strong improvement confirmed by teacher.",
   "manual_adjustment fact should carry teacher-readable reason"
 );
+for (const studentId of ["STUDENT_A", "STUDENT_C"]) {
+  const neutralManualAdjustmentFact = valid.facts.find(
+    (fact) => fact.student_id === studentId && fact.rule_id === manualAdjustmentRule?.rule_id
+  );
+  assert(!!neutralManualAdjustmentFact, `${studentId} should have an explicit neutral manual_adjustment fact`);
+  assert(
+    neutralManualAdjustmentFact?.fact_value === 0,
+    `${studentId} neutral manual_adjustment fact should carry zero adjustment points`
+  );
+  assert(
+    neutralManualAdjustmentFact?.teacher_reason === "No manual adjustment recorded.",
+    `${studentId} neutral manual_adjustment fact should carry teacher-readable reason`
+  );
+}
 
 const baseRules = parseTeacherRulesCsvV015(readFileSync("data/teacher-starter-kit/rules.csv", "utf8"));
 
