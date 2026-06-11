@@ -1,5 +1,5 @@
 import { readFileSync } from "fs";
-import type { GradeLedgerReceipt } from "./gradeLedgerEngine";
+import type { GradeLedgerInput, GradeLedgerReceipt, GradeScale, ScoreEvent } from "./gradeLedgerEngine";
 
 export type TeacherRuleType =
   | "min_required"
@@ -27,7 +27,7 @@ export type RuleFact = {
 
 export type RuleApplication = {
   rule_id: string;
-  rule_type: TeacherRuleType | "base_weighted_sum";
+  rule_type: TeacherRuleType | "base_weighted_sum" | "final_letter_grade";
   before_score: string;
   delta?: string;
   verdict?: "PASS" | "FAIL" | "RECORDED";
@@ -91,6 +91,222 @@ const RULE_ORDER: TeacherRuleType[] = [
   "manual_adjustment",
   "pass_threshold"
 ];
+
+function round2(value: number): number {
+  return Number(value.toFixed(2));
+}
+
+function formatScore(value: number): string {
+  return round2(value).toFixed(2);
+}
+
+function letterGrade(total: number, scale: GradeScale): string {
+  if (total >= scale.letter_boundaries.A) return "A";
+  if (total >= scale.letter_boundaries.B) return "B";
+  if (total >= scale.letter_boundaries.C) return "C";
+  if (total >= scale.letter_boundaries.D) return "D";
+  return "F";
+}
+
+function passStatus(total: number, threshold: number): "PASS" | "FAIL" {
+  return total >= threshold ? "PASS" : "FAIL";
+}
+
+function studentScores(input: GradeLedgerInput, studentId: string): ScoreEvent[] {
+  return input.scores.filter((score) => score.student_id === studentId);
+}
+
+function computeWeightedSum(input: GradeLedgerInput, studentId: string): number {
+  let total = 0;
+  const scores = studentScores(input, studentId);
+
+  for (const component of input.course_rule.components) {
+    const related = scores.filter((score) => score.component_id === component.id);
+    const raw = related.reduce((sum, score) => sum + score.raw_score, 0);
+    const max = related.reduce((sum, score) => sum + score.max_score, 0);
+    total += max === 0 ? 0 : (raw / max) * component.weight;
+  }
+
+  return round2(total);
+}
+
+function componentPercentage(input: GradeLedgerInput, studentId: string, componentName: string, ruleId: string): number {
+  const component = input.course_rule.components.find((candidate) => candidate.name === componentName);
+
+  if (!component) {
+    throw new Error(
+      `Rule ${ruleId} targets component ${componentName}, but course_rule.components does not include that component_name.`
+    );
+  }
+
+  const related = studentScores(input, studentId).filter((score) => score.component_id === component.id);
+  const raw = related.reduce((sum, score) => sum + score.raw_score, 0);
+  const max = related.reduce((sum, score) => sum + score.max_score, 0);
+
+  return round2(max === 0 ? 0 : (raw / max) * 100);
+}
+
+function findFact(facts: RuleFact[], studentId: string, rule: TeacherRule, factName: string): RuleFact {
+  const fact = facts.find(
+    (candidate) =>
+      candidate.student_id === studentId && candidate.rule_id === rule.rule_id && candidate.fact_name === factName
+  );
+
+  if (!fact) {
+    throw new Error(
+      `Missing ${factName} fact for student ${studentId} and rule ${rule.rule_id}. Add a rule_facts.csv row before applying ${rule.rule_type}.`
+    );
+  }
+
+  return fact;
+}
+
+function rulesInTraceOrder(rules: TeacherRule[]): TeacherRule[] {
+  return [...rules].sort((a, b) => RULE_ORDER.indexOf(a.rule_type) - RULE_ORDER.indexOf(b.rule_type));
+}
+
+export function buildRuleTraceV015(
+  input: GradeLedgerInput,
+  rules: TeacherRule[],
+  facts: RuleFact[],
+  studentId: string
+): RuleTrace {
+  const applications: RuleApplication[] = [];
+  const baseScore = computeWeightedSum(input, studentId);
+  let currentScore = baseScore;
+  let finalPassStatus: "PASS" | "FAIL" = passStatus(baseScore, input.course_rule.grade_scale.pass_threshold);
+
+  applications.push({
+    rule_id: "base_weighted_sum",
+    rule_type: "base_weighted_sum",
+    before_score: "0.00",
+    delta: formatScore(baseScore),
+    verdict: "RECORDED",
+    after_score: formatScore(baseScore),
+    requires_review: false,
+    teacher_judgment: false
+  });
+
+  for (const rule of rulesInTraceOrder(rules)) {
+    if (rule.rule_type === "min_required") {
+      if (!rule.component_name || rule.threshold === undefined) {
+        throw new Error(`Rule ${rule.rule_id} is missing component_name or threshold for min_required.`);
+      }
+
+      const percentage = componentPercentage(input, studentId, rule.component_name, rule.rule_id);
+      const verdict = percentage >= rule.threshold ? "PASS" : "FAIL";
+
+      applications.push({
+        rule_id: rule.rule_id,
+        rule_type: rule.rule_type,
+        before_score: formatScore(currentScore),
+        verdict,
+        after_score: formatScore(currentScore),
+        requires_review: verdict === "FAIL",
+        review_required_reason: verdict === "FAIL" ? "min_required" : undefined,
+        teacher_judgment: false,
+        teacher_reason: rule.teacher_reason
+      });
+      continue;
+    }
+
+    if (rule.rule_type === "late_penalty") {
+      if (rule.value === undefined) {
+        throw new Error(`Rule ${rule.rule_id} is missing value for late_penalty.`);
+      }
+
+      const fact = findFact(facts, studentId, rule, "days_late");
+      const before = currentScore;
+      const delta = -(fact.fact_value * rule.value);
+      currentScore = round2(currentScore + delta);
+
+      applications.push({
+        rule_id: rule.rule_id,
+        rule_type: rule.rule_type,
+        before_score: formatScore(before),
+        delta: formatScore(delta),
+        after_score: formatScore(currentScore),
+        evidence_fact_used: {
+          fact_name: fact.fact_name,
+          fact_value: formatScore(fact.fact_value)
+        },
+        requires_review: rule.requires_review,
+        teacher_judgment: false,
+        teacher_reason: rule.teacher_reason
+      });
+      continue;
+    }
+
+    if (rule.rule_type === "manual_adjustment") {
+      const fact = findFact(facts, studentId, rule, "manual_adjustment_points");
+
+      if (!fact.teacher_reason) {
+        throw new Error(
+          `Missing teacher_reason for student ${studentId} and rule ${rule.rule_id}. Add teacher_reason before applying manual_adjustment.`
+        );
+      }
+
+      const before = currentScore;
+      const delta = fact.fact_value;
+      currentScore = round2(currentScore + delta);
+
+      applications.push({
+        rule_id: rule.rule_id,
+        rule_type: rule.rule_type,
+        before_score: formatScore(before),
+        delta: formatScore(delta),
+        after_score: formatScore(currentScore),
+        evidence_fact_used: {
+          fact_name: fact.fact_name,
+          fact_value: formatScore(fact.fact_value)
+        },
+        requires_review: true,
+        review_required_reason: "manual_adjustment",
+        teacher_judgment: true,
+        teacher_reason: fact.teacher_reason
+      });
+      continue;
+    }
+
+    if (rule.threshold === undefined) {
+      throw new Error(`Rule ${rule.rule_id} is missing threshold for pass_threshold.`);
+    }
+
+    finalPassStatus = passStatus(currentScore, rule.threshold);
+
+    applications.push({
+      rule_id: rule.rule_id,
+      rule_type: rule.rule_type,
+      before_score: formatScore(currentScore),
+      verdict: finalPassStatus,
+      after_score: formatScore(currentScore),
+      requires_review: rule.requires_review,
+      teacher_judgment: false,
+      teacher_reason: rule.teacher_reason
+    });
+  }
+
+  const finalLetterGrade = letterGrade(currentScore, input.course_rule.grade_scale);
+
+  applications.push({
+    rule_id: "final_letter_grade",
+    rule_type: "final_letter_grade",
+    before_score: formatScore(currentScore),
+    verdict: "RECORDED",
+    after_score: formatScore(currentScore),
+    requires_review: false,
+    teacher_judgment: false
+  });
+
+  return {
+    trace_type: "NOVARA_GRADE_RULE_TRACE_V0_1_5",
+    base_score: formatScore(baseScore),
+    rule_applications: applications,
+    final_score_before_letter: formatScore(currentScore),
+    final_letter_grade: finalLetterGrade,
+    final_pass_status: finalPassStatus
+  };
+}
 
 function parseCsv(text: string, sourceName: string): CsvRow[] {
   const rows: string[][] = [];
