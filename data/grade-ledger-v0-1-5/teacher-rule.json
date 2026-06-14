@@ -1,0 +1,57 @@
+{
+  "course_id": "WRITING101",
+  "assignment_id": "SHORT-ESSAY-001",
+  "grading_context": "Short Essay Assignment",
+  "grading_items": [
+    { "item_id": "content", "name": "Content", "weight": 40, "max_points": 40 },
+    { "item_id": "structure", "name": "Structure", "weight": 20, "max_points": 20 },
+    { "item_id": "expression", "name": "Expression", "weight": 20, "max_points": 20 },
+    { "item_id": "submission", "name": "Submission", "weight": 20, "max_points": 20 }
+  ],
+  "grading_thresholds": {
+    "pass": 60,
+    "minimum_content_percentage": 60,
+    "late_penalty_points_per_day": 2
+  },
+  "letter_grade_policy": {
+    "A": 80,
+    "B": 70,
+    "C": 60,
+    "D": 50,
+    "F": 0
+  },
+  "operational_rules": [
+    {
+      "rule_id": "R1",
+      "rule_type": "min_required",
+      "component_name": "Content",
+      "threshold": 60,
+      "requires_review": true,
+      "teacher_reason": "Content below the minimum requires teacher review."
+    },
+    {
+      "rule_id": "R2",
+      "rule_type": "late_penalty",
+      "value": 2,
+      "requires_review": false,
+      "teacher_reason": "Late submissions lose 2 points per late day."
+    },
+    {
+      "rule_id": "R3",
+      "rule_type": "manual_adjustment",
+      "requires_review": true,
+      "teacher_reason": "Manual adjustment is allowed only as teacher judgment with review."
+    },
+    {
+      "rule_id": "R4",
+      "rule_type": "pass_threshold",
+      "threshold": 60,
+      "requires_review": false,
+      "teacher_reason": "Final score must meet the course pass threshold."
+    }
+  ],
+  "rule_author": "TEACHER-WRITING101",
+  "teacher_id": "TEACHER-WRITING101",
+  "created_at": "2026-06-14T00:00:00.000Z",
+  "policy_version": "0.1.5"
+}

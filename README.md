@@ -27,7 +27,55 @@ This prototype can:
 
 Current v0.1 receipts use `declared_result`, `computed_result`, `verdict.result`, `verdict.fail_codes`, `verifier_execution`, `transparency_log_inclusion`, and receipt digest fields.
 
-The current schema version is `0.1.1`. It adds a local demo issuer signature, `policy_of_record`, and `por_digest` while keeping `receipt_type` as `NOVARA_GRADE_LEDGER_RECEIPT_V0_1`.
+The legacy signed-receipt flow uses schema `0.1.1`. The v0.1.5 teacher-rules demo below uses the portable `grade_ledger` receipt contract.
+
+## v0.1.5 Teacher-Defined Rules Demo
+
+v0.1.5 is the teacher-readable Grade Ledger demo. It keeps the existing grading engine and adds:
+
+- a clear teacher policy at `data/grade-ledger-v0-1-5/teacher-rule.json`
+- one tamper-evident receipt per student
+- a digest-linked human review sidecar when teacher judgment changed the score
+- an offline verifier that recomputes the total and letter grade
+- a plain-text explanation of why each grade was assigned
+
+No network connection, API key, or AI service is used.
+
+Generate the demo receipts, review sidecars, tampered examples, and summaries:
+
+~~~bash
+pnpm run demo:grade:v0.1.5
+~~~
+
+Verify the valid reviewed sample:
+
+~~~bash
+pnpm run verify:grade:v0.1.5 -- out/grade-ledger-v0-1-5-demo/receipts/STUDENT_B.json out/grade-ledger-v0-1-5-demo/review-sidecars/STUDENT_B.json
+~~~
+
+Expected first line: `MATCH`.
+
+Verify the intentionally tampered receipt against the original review sidecar:
+
+~~~bash
+pnpm run verify:grade:v0.1.5 -- out/grade-ledger-v0-1-5-demo/tampered/STUDENT_B-receipt-tampered.json out/grade-ledger-v0-1-5-demo/review-sidecars/STUDENT_B.json
+~~~
+
+Expected first line: `MISMATCH`. The command exits with status 1 because alteration was detected. Its fail codes include `FAIL_RECEIPT_DIGEST_MISMATCH` and `FAIL_TOTAL_MISMATCH`.
+
+Read the teacher-facing explanation:
+
+~~~bash
+cat out/grade-ledger-v0-1-5-demo/summaries/STUDENT_B.txt
+~~~
+
+Run all focused v0.1.5 demo checks:
+
+~~~bash
+pnpm run test:grade:v0.1.5
+~~~
+
+The receipt answers what rule was used, which scores and adjustments produced the total, and which letter-grade threshold applied. The sidecar records who reviewed teacher judgment and what changed. The verifier then recomputes those claims and checks every digest. A normal spreadsheet can show cells and formulas, but it usually does not bind the policy, inputs, review record, and final decision into independently verifiable tamper evidence.
 
 ## Run the Demo
 

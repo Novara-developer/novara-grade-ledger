@@ -138,8 +138,8 @@ async function makePack() {
 
 function verifyPack(dir: string) {
   return spawnSync(
-    "pnpm",
-    ["exec", "tsx", "scripts/verify-evidence-pack.ts", dir],
+    process.execPath,
+    ["--import", "tsx", "scripts/verify-evidence-pack.ts", dir],
     {
       cwd: process.cwd(),
       encoding: "utf8",
