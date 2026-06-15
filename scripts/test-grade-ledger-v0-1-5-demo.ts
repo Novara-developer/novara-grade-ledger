@@ -5,8 +5,20 @@ import {
   buildTeacherConsoleResult,
   buildStudentSummaryV017,
   defaultTeacherConsoleInput,
+  defaultPolicyProfile,
+  policyProfileToRule,
   verifyTeacherConsoleArtifacts,
 } from "../apps/grade-ledger-teacher-console/gradeConsole";
+import { mkdtempSync, rmSync } from "fs";
+import { tmpdir } from "os";
+import { join } from "path";
+import {
+  readRecordIndex,
+  savePolicy,
+  saveRecord,
+  searchRecords,
+} from "../apps/grade-ledger-teacher-console/localStore";
+import { verificationLabel } from "../apps/grade-ledger-teacher-console/consoleI18n";
 
 function assert(condition: boolean, message: string): void {
   if (!condition) throw new Error(message);
@@ -72,17 +84,54 @@ assert(
   "teacher console sample must MATCH"
 );
 assert(
-  consoleResult.verification_copy.label === "ルール一致を確認",
-  "teacher console must use Receipt Reader MATCH copy"
-);
-assert(
   buildStudentSummaryV017(
     consoleResult.receipt,
     consoleResult.rule,
     consoleResult.sidecar
-  ).includes("これは計算記録です。証明書ではありません。"),
+  ).includes("This is a calculation record, not a certificate."),
   "student summary must include the fixed disclaimer"
 );
+
+const profile = defaultPolicyProfile();
+const serializedProfile = JSON.parse(JSON.stringify(profile));
+assert(
+  policyProfileToRule(serializedProfile).grading_items.length === 4,
+  "policy profile must serialize and map to the existing teacher rule model"
+);
+assert(
+  verificationLabel("ja", "MATCH") === "ルール一致を確認" &&
+    verificationLabel("en", "MISMATCH") === "Rule inconsistency detected" &&
+    verificationLabel("zh-TW", "UNVERIFIABLE") === "無法確認",
+  "language verification labels must map without exposing raw status as primary copy"
+);
+
+const storeRoot = mkdtempSync(join(tmpdir(), "novara-teacher-console-"));
+savePolicy(profile, storeRoot);
+const storedRecord = saveRecord(
+  consoleResult,
+  verificationLabel("en", consoleResult.verification.result),
+  storeRoot
+);
+assert(
+  readRecordIndex(storeRoot).length === 1,
+  "record save must create index.json"
+);
+assert(
+  searchRecords(readRecordIndex(storeRoot), {
+    student_ref: storedRecord.student_ref,
+    course_id: storedRecord.course_id,
+    assignment_id: storedRecord.assignment_id,
+    computed_letter_grade: "B",
+    result: "MATCH",
+  }).length === 1,
+  "record index search must filter saved records"
+);
+assert(
+  searchRecords(readRecordIndex(storeRoot), { query: "not-present" }).length ===
+    0,
+  "record index search must reject non-matching free text"
+);
+rmSync(storeRoot, { recursive: true, force: true });
 
 const consoleTamperedReceipt = JSON.parse(
   JSON.stringify(consoleResult.receipt)

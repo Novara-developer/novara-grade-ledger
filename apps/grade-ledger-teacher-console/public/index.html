@@ -4,231 +4,360 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light" />
-    <title>Novara Grade Ledger Teacher Input Console</title>
+    <title>Novara Grade Ledger Teacher Console</title>
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
     <main class="shell">
       <header class="hero">
         <div>
-          <p class="eyebrow">NOVARA GRADE LEDGER / v0.1.7 UX HARDENING</p>
-          <h1>Teacher Console</h1>
-          <p class="lede">
-            先生定義ルール、計算過程、Receipt確認結果を読みやすく表示するローカル証跡コンソール。
+          <p class="eyebrow">NOVARA GRADE LEDGER / v0.1.8</p>
+          <h1 data-i18n="title">Teacher Console</h1>
+          <p class="lede" data-i18n="lede">
+            採点方針、学生Receipt、保存記録を管理するローカル専用コンソール。
           </p>
         </div>
-        <div class="local-badge"><span></span>OFFLINE / LOOPBACK ONLY</div>
+        <div class="hero-tools">
+          <label class="language-label"
+            ><span data-i18n="language">言語</span>
+            <select id="language-select">
+              <option value="ja">日本語</option>
+              <option value="en">English</option>
+              <option value="zh-TW">繁體中文</option>
+            </select>
+          </label>
+          <div class="local-badge"><span></span>127.0.0.1 ONLY</div>
+        </div>
       </header>
 
-      <section class="notice">
-        <strong>Local only.</strong> This console runs on 127.0.0.1 only and
-        does not call external APIs.
+      <section class="notice" data-i18n="localNotice">
+        ローカル専用です。外部API、クラウド、外部データベースには接続しません。
+      </section>
+      <section class="notice policy-notice" data-i18n="policyNotice">
+        Novaraは採点方針を定義しません。先生が方針を定義し、Novaraはその適用を記録・検証します。
+      </section>
+
+      <section class="panel policy-panel">
+        <div class="panel-heading">
+          <div>
+            <span class="step">01</span>
+            <h2 data-i18n="policyTitle">採点方針プロファイル</h2>
+          </div>
+        </div>
+        <div class="policy-picker">
+          <label
+            ><span data-i18n="savedPolicies">保存済み方針</span
+            ><select id="policy-select">
+              <option value="" data-i18n="newPolicy">新しい方針を定義</option>
+            </select></label
+          >
+          <button
+            id="new-policy"
+            type="button"
+            class="button secondary"
+            data-i18n="newPolicy"
+          >
+            新しい方針を定義
+          </button>
+        </div>
+        <form id="policy-form">
+          <div class="field-grid policy-grid">
+            <label>Profile ID<input name="profile_id" required /></label
+            ><label>Course ID<input name="course_id" required /></label>
+            <label
+              ><span data-i18n="courseName">コース名</span
+              ><input name="course_name" required /></label
+            ><label
+              ><span data-i18n="subjectName">科目名</span
+              ><input name="subject_name" required
+            /></label>
+            <label
+              ><span data-i18n="teacherLabel">先生表示名</span
+              ><input name="teacher_label" required /></label
+            ><label>Assignment ID<input name="assignment_id" required /></label>
+            <label
+              ><span data-i18n="assignmentName">課題名</span
+              ><input name="assignment_name" required /></label
+            ><label
+              ><span data-i18n="policyVersion">方針バージョン</span
+              ><input name="policy_version" required
+            /></label>
+          </div>
+          <div class="section-row">
+            <div class="section-label" data-i18n="gradingItems">採点項目</div>
+            <button
+              id="add-item"
+              type="button"
+              class="button secondary"
+              data-i18n="addItem"
+            >
+              項目を追加
+            </button>
+          </div>
+          <div id="policy-items"></div>
+          <div class="section-label" data-i18n="operations">運用ルール</div>
+          <div class="rule-editor">
+            <label
+              ><span data-i18n="latePoints">遅延1日あたり減点</span
+              ><input
+                name="late_points"
+                type="number"
+                min="0"
+                step="0.01"
+                required /></label
+            ><label
+              ><span data-i18n="lateReason">遅延ルールの理由</span
+              ><input name="late_reason" required /></label
+            ><label
+              ><span data-i18n="manualReason">手動調整ルールの理由</span
+              ><input name="manual_reason" required
+            /></label>
+          </div>
+          <div class="section-label" data-i18n="thresholds">成績しきい値</div>
+          <div id="threshold-fields" class="threshold-grid"></div>
+          <p id="policy-error" class="error" role="alert"></p>
+          <button class="button primary" type="submit" data-i18n="savePolicy">
+            方針を保存
+          </button>
+        </form>
       </section>
 
       <form id="grade-form" class="workspace">
         <section class="panel input-panel">
           <div class="panel-heading">
             <div>
-              <span class="step">01</span>
-              <h2>入力</h2>
+              <span class="step">02</span>
+              <h2 data-i18n="studentScores">学生の得点入力</h2>
             </div>
-            <button id="reset-button" type="button" class="button secondary">
-              Reset Demo Data
-            </button>
           </div>
-
+          <div
+            id="active-policy"
+            class="active-policy"
+            data-i18n="selectPolicyFirst"
+          >
+            先に採点方針を選択または保存してください。
+          </div>
           <div class="field-grid identity-grid">
-            <label>Course ID<input name="course_id" required /></label>
-            <label>Assignment ID<input name="assignment_id" required /></label>
-            <label>Student ID<input name="student_id" required /></label>
-          </div>
-
-          <div class="section-label">Score items</div>
-          <div class="score-header">
-            <span>Criterion</span><span>Raw score</span><span>Max score</span>
-          </div>
-          <div id="score-fields" class="score-fields"></div>
-
-          <div class="field-grid adjustments-grid">
             <label
-              >Late days<input
+              ><span data-i18n="studentRef">学生参照ID</span
+              ><input name="student_ref" required /></label
+            ><label
+              ><span data-i18n="lateDays">遅延日数</span
+              ><input
                 name="late_days"
                 type="number"
                 min="0"
                 step="1"
-                required
-            /></label>
-            <label
-              >Manual adjustment<input
+                required /></label
+            ><label
+              ><span data-i18n="manualAdjustment">手動調整</span
+              ><input
                 name="manual_adjustment"
                 type="number"
                 step="0.01"
                 required
             /></label>
-            <label>Reviewer ref<input name="reviewer_ref" required /></label>
           </div>
-          <label class="comment-field"
-            >Teacher comment<textarea
-              name="teacher_comment"
-              rows="4"
-              required
-            ></textarea>
-          </label>
+          <div class="section-label" data-i18n="scoreItems">得点項目</div>
+          <div class="score-header">
+            <span data-i18n="criterion">項目</span
+            ><span data-i18n="rawScore">得点</span
+            ><span data-i18n="maxScore">満点</span>
+          </div>
+          <div id="score-fields"></div>
+          <div class="field-grid two-grid">
+            <label
+              ><span data-i18n="reviewerRef">確認者参照</span
+              ><input name="reviewer_ref" required /></label
+            ><label
+              ><span data-i18n="teacherComment">先生コメント</span
+              ><textarea name="teacher_comment" rows="3" required></textarea>
+            </label>
+          </div>
           <p id="form-error" class="error" role="alert"></p>
-          <button class="button primary" type="submit">Generate Receipt</button>
+          <button
+            class="button primary"
+            type="submit"
+            data-i18n="generateReceipt"
+          >
+            Receiptを生成
+          </button>
         </section>
 
         <section class="panel result-panel">
           <div class="panel-heading">
             <div>
-              <span class="step">02</span>
-              <h2>計算結果</h2>
+              <span class="step">03</span>
+              <h2 data-i18n="resultTitle">計算・検証結果</h2>
+            </div>
+            <div
+              id="verdict"
+              class="verdict unverifiable"
+              data-result="UNVERIFIABLE"
+            >
+              確認不能
             </div>
           </div>
           <div class="metric-grid">
             <article>
-              <span>Base score</span><strong id="base-score">--</strong>
+              <span data-i18n="baseScore">基礎点</span
+              ><strong id="base-score">--</strong>
             </article>
             <article>
-              <span>Late penalty</span><strong id="late-penalty">--</strong>
+              <span data-i18n="latePenalty">遅延減点</span
+              ><strong id="late-penalty">--</strong>
             </article>
             <article>
-              <span>Manual adjustment</span
+              <span data-i18n="manualAdjustment">手動調整</span
               ><strong id="manual-adjustment">--</strong>
             </article>
             <article class="total">
-              <span>Final total</span><strong id="final-total">--</strong>
+              <span data-i18n="finalTotal">最終得点</span
+              ><strong id="final-total">--</strong>
             </article>
             <article>
-              <span>Letter grade</span><strong id="letter-grade">--</strong>
+              <span data-i18n="letterGrade">評価</span
+              ><strong id="letter-grade">--</strong>
             </article>
             <article>
-              <span>Teacher review</span><strong id="review-status">--</strong>
+              <span data-i18n="teacherReview">先生確認</span
+              ><strong id="review-status">--</strong>
             </article>
           </div>
-
-          <div class="section-block">
-            <div class="section-heading">
-              <span class="step">03</span>
-              <h2>先生定義ルール</h2>
-            </div>
-            <dl class="rule-meta">
-              <div>
-                <dt>Course</dt>
-                <dd id="rule-course">--</dd>
-              </div>
-              <div>
-                <dt>Assignment</dt>
-                <dd id="rule-assignment">--</dd>
-              </div>
-              <div>
-                <dt>Policy</dt>
-                <dd id="rule-version">--</dd>
-              </div>
-              <div>
-                <dt>Author</dt>
-                <dd id="rule-author">--</dd>
-              </div>
-            </dl>
-            <ul id="rule-items" class="plain-list"></ul>
-            <ul id="rule-operations" class="plain-list"></ul>
-          </div>
-
-          <div class="verification-block">
-            <div class="section-heading verification-heading">
-              <div>
-                <span class="step">04</span>
-                <h2>Receipt確認結果</h2>
-              </div>
-              <div id="verdict" class="verdict">確認不能</div>
-            </div>
-            <p id="verification-annotation" class="annotation"></p>
-            <span>Verifier fail codes</span>
-            <div id="fail-codes" class="fail-codes"><code>NONE</code></div>
-          </div>
-
-          <div class="disclaimer" role="note">
-            <strong>これは計算記録です。証明書ではありません。</strong>
-            <span
-              >Novaraは成績の正しさ・公平性を保証しません。計算過程と改ざん検知情報を記録します。</span
-            >
-          </div>
-
-          <div class="tamper-box">
-            <div>
-              <span class="step">07</span>
-              <h2>Tamper Tests</h2>
-            </div>
-            <p>
-              Alter an artifact without regenerating its digest, then run the
-              same v0.1.5 verifier.
-            </p>
-            <div class="tamper-actions">
-              <button id="tamper-receipt" type="button" class="button danger">
-                Tamper computed_total to 99.00
-              </button>
-              <button id="tamper-sidecar" type="button" class="button danger">
-                Tamper teacher comment
-              </button>
-            </div>
-          </div>
-        </section>
-      </form>
-
-      <section class="json-grid">
-        <article class="panel json-panel">
-          <div class="panel-heading">
-            <div>
-              <span class="step">05</span>
-              <h2>Receipt</h2>
-            </div>
+          <p id="verification-annotation" class="annotation"></p>
+          <div id="fail-codes" class="fail-codes"><code>NONE</code></div>
+          <div class="result-actions">
             <button
+              id="save-record"
+              type="button"
+              class="button primary compact"
+              disabled
+              data-i18n="saveRecord"
+            >
+              記録を保存</button
+            ><button
               type="button"
               class="button secondary"
               data-download="receipt"
               disabled
             >
-              Download receipt.json
-            </button>
-          </div>
-          <pre id="receipt-json"></pre>
-        </article>
-        <article class="panel json-panel">
-          <div class="panel-heading">
-            <div>
-              <span class="step">06</span>
-              <h2>Human Review Note</h2>
-            </div>
-            <button
+              receipt.json</button
+            ><button
               type="button"
               class="button secondary"
               data-download="review"
               disabled
             >
-              Download human_review_note.json
+              human_review_note.json</button
+            ><button
+              type="button"
+              class="button secondary"
+              data-download="summary"
+              disabled
+            >
+              student_summary.txt
             </button>
           </div>
-          <pre id="sidecar-json"></pre>
-        </article>
-      </section>
+          <p id="save-status" class="status-line"></p>
+          <div class="disclaimer">
+            <strong data-i18n="notCertificate"
+              >これは計算記録であり、証明書ではありません。</strong
+            ><span data-i18n="noGuarantee"
+              >Novaraは成績の正しさ、公平性、法的適合性を保証しません。</span
+            >
+          </div>
+        </section>
+      </form>
 
-      <section class="panel student-panel">
+      <section class="panel records-panel">
         <div class="panel-heading">
           <div>
-            <span class="step">07</span>
-            <h2>学生向け説明</h2>
+            <span class="step">04</span>
+            <h2 data-i18n="savedRecords">保存済み記録</h2>
           </div>
+          <a
+            class="button secondary link-button"
+            href="/api/records/export"
+            data-i18n="exportIndex"
+            >全記録インデックスを出力</a
+          >
+        </div>
+        <form id="search-form" class="search-grid">
+          <label
+            ><span data-i18n="search">検索</span><input name="query" /></label
+          ><label>Course ID<input name="course_id" /></label
+          ><label
+            ><span data-i18n="subjectName">科目名</span
+            ><input name="subject_name" /></label
+          ><label>Assignment ID<input name="assignment_id" /></label
+          ><label
+            ><span data-i18n="studentRef">学生参照ID</span
+            ><input name="student_ref" /></label
+          ><label
+            ><span data-i18n="letterGrade">評価</span
+            ><input name="computed_letter_grade" /></label
+          ><label
+            ><span data-i18n="resultFilter">検証結果</span
+            ><select name="result">
+              <option value="" data-i18n="all">すべて</option>
+              <option value="MATCH" data-result-option="MATCH"></option>
+              <option value="MISMATCH" data-result-option="MISMATCH"></option>
+              <option
+                value="UNVERIFIABLE"
+                data-result-option="UNVERIFIABLE"
+              ></option></select></label
+          ><button
+            class="button primary compact"
+            type="submit"
+            data-i18n="searchRecords"
+          >
+            記録を検索
+          </button>
+        </form>
+        <div class="records-layout">
+          <div id="record-list" class="record-list"></div>
+          <article id="record-detail" class="record-detail">
+            <p data-i18n="selectRecord">記録を選択すると詳細を表示します。</p>
+          </article>
+        </div>
+      </section>
+
+      <details class="panel technical-panel">
+        <summary data-i18n="technicalArtifacts">
+          技術アーティファクトと改ざんテスト
+        </summary>
+        <div class="result-actions">
           <button
+            id="tamper-receipt"
             type="button"
-            class="button secondary"
-            data-download="summary"
+            class="button danger"
             disabled
           >
-            Download student_summary.txt
+            Alter computed_total</button
+          ><button
+            id="tamper-sidecar"
+            type="button"
+            class="button danger"
+            disabled
+          >
+            Alter teacher comment
           </button>
         </div>
-        <pre id="student-summary"></pre>
-      </section>
+        <div class="json-grid">
+          <article>
+            <h3>Receipt</h3>
+            <pre id="receipt-json"></pre>
+          </article>
+          <article>
+            <h3>Human Review Note</h3>
+            <pre id="sidecar-json"></pre>
+          </article>
+        </div>
+        <article>
+          <h3>Student Summary</h3>
+          <pre id="student-summary"></pre>
+        </article>
+      </details>
     </main>
     <script type="module" src="/app.js"></script>
   </body>

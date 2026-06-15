@@ -143,18 +143,44 @@ Generated receipts are written to:
 out/grade-ledger/
 ```
 
-## Teacher Console
+## v0.1.8 Teacher Console Records and Policy Profiles
 
-The v0.1.7 UX-hardened Teacher Console remains local-only and uses the v0.1.5
-receipt generation and verifier semantics.
+The Teacher Console remains local-only on `127.0.0.1` and preserves the
+v0.1.5 receipt generation and verifier semantics. v0.1.8 adds teacher-defined
+policy profiles, local student records, index search, and a visible language
+selector for Japanese, English, and Traditional Chinese.
 
 ```bash
 npm run console:grade:v0.1.5
 ```
 
-Open `http://127.0.0.1:4175`, generate a receipt, download `receipt.json`,
-`human_review_note.json`, and `student_summary.txt`, then verify the receipt
-locally with the existing v0.1.5 verifier flow.
+Open `http://127.0.0.1:4175`, then:
+
+1. Select a saved grading policy or define a policy for the course, subject,
+   assignment, grading items, operational rules, and grade thresholds.
+2. Save the policy locally before entering student scores.
+3. Enter the student reference, item scores, late days, manual adjustment, and
+   teacher review note.
+4. Generate the receipt and review the localized verification result.
+5. Save the student record or download `receipt.json`,
+   `human_review_note.json`, and `student_summary.txt` directly.
+6. Search saved records by student, course, assignment, subject, grade, or
+   verification result. Select a result to download its saved artifacts.
+7. Use **Export All Records Index** to download the local JSON index.
+
+Novara does not define the grading policy. The teacher defines the policy.
+Novara records and verifies its application.
+
+All console data remains on the local machine under:
+
+```text
+out/teacher-console-store/policies/
+out/teacher-console-store/records/
+out/teacher-console-store/index.json
+```
+
+No external API, cloud storage, external database, analytics, telemetry, or
+non-loopback service is used.
 
 ## Verify One Receipt
 

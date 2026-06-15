@@ -7,24 +7,43 @@ import {
   type HumanReviewSidecarV015,
   type TeacherRuleDocumentV015,
 } from "../../shared/gradeLedgerDemoV015";
-import type { RuleApplication, RuleFact } from "../../shared/teacherRulesV015";
-import {
-  STATUS_ANNOTATIONS,
-  VERIFICATION_STATUS,
-} from "../../shared/receiptReaderCopyV01";
+import type {
+  RuleApplication,
+  RuleFact,
+  TeacherRule,
+} from "../../shared/teacherRulesV015";
 
 export const TEACHER_RULE_PATH = "data/grade-ledger-v0-1-5/teacher-rule.json";
 
-export type TeacherConsoleInput = {
+export type PolicyProfile = {
+  profile_id: string;
   course_id: string;
+  course_name: string;
+  subject_name: string;
+  teacher_label: string;
   assignment_id: string;
-  student_id: string;
-  scores: {
-    content: { raw_score: number; max_score: number };
-    structure: { raw_score: number; max_score: number };
-    expression: { raw_score: number; max_score: number };
-    submission: { raw_score: number; max_score: number };
-  };
+  assignment_name: string;
+  policy_version: string;
+  created_at: string;
+  grading_items: Array<{
+    item_id: string;
+    item_name: string;
+    max_score: number;
+    weight: number;
+  }>;
+  operational_rules: Array<{
+    rule_id: string;
+    rule_type: "late_penalty" | "manual_adjustment";
+    parameters: Record<string, number | string | boolean>;
+    teacher_reason: string;
+  }>;
+  grade_thresholds: Array<{ letter: string; min_score: number }>;
+};
+
+export type TeacherConsoleInput = {
+  policy: PolicyProfile;
+  student_ref: string;
+  scores: Record<string, { raw_score: number; max_score: number }>;
   late_days: number;
   manual_adjustment: number;
   teacher_comment: string;
@@ -32,14 +51,11 @@ export type TeacherConsoleInput = {
 };
 
 export type TeacherConsoleResult = {
+  policy: PolicyProfile;
   rule: TeacherRuleDocumentV015;
   receipt: GradeReceiptV015;
   sidecar: HumanReviewSidecarV015;
   verification: ReturnType<typeof verifyGradeReceiptV015>;
-  verification_copy: {
-    label: string;
-    annotation: string;
-  };
   student_summary: string;
   summary: {
     base_score: string;
@@ -51,10 +67,68 @@ export type TeacherConsoleResult = {
   };
 };
 
+function clone<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
+
+function requireText(value: unknown, field: string): string {
+  if (typeof value !== "string" || !value.trim())
+    throw new Error(`${field} is required.`);
+  return value.trim();
+}
+
+function requireFinite(value: unknown, field: string): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    throw new Error(`${field} must be a finite number.`);
+  }
+  return value;
+}
+
+export function defaultPolicyProfile(): PolicyProfile {
+  const rule = readTeacherRule();
+  return {
+    profile_id: "WRITING101-SHORT-ESSAY-001-0-1-5",
+    course_id: rule.course_id,
+    course_name: "Academic Writing 101",
+    subject_name: "Writing",
+    teacher_label: rule.rule_author,
+    assignment_id: rule.assignment_id || "SHORT-ESSAY-001",
+    assignment_name: rule.grading_context || "Short Essay Assignment",
+    policy_version: rule.policy_version,
+    created_at: rule.created_at,
+    grading_items: rule.grading_items.map(item => ({
+      item_id: item.item_id,
+      item_name: item.name,
+      max_score: item.max_points,
+      weight: item.weight,
+    })),
+    operational_rules: [
+      {
+        rule_id: "R2",
+        rule_type: "late_penalty",
+        parameters: { points_per_day: 2 },
+        teacher_reason: "Late submissions lose 2 points per late day.",
+      },
+      {
+        rule_id: "R3",
+        rule_type: "manual_adjustment",
+        parameters: { requires_review: true },
+        teacher_reason:
+          "Manual adjustment is allowed only as teacher judgment with review.",
+      },
+    ],
+    grade_thresholds: Object.entries(rule.letter_grade_policy).map(
+      ([letter, min_score]) => ({
+        letter,
+        min_score,
+      })
+    ),
+  };
+}
+
 export const defaultTeacherConsoleInput: TeacherConsoleInput = {
-  course_id: "WRITING101",
-  assignment_id: "SHORT-ESSAY-001",
-  student_id: "STUDENT_B",
+  policy: defaultPolicyProfile(),
+  student_ref: "STUDENT_B",
   scores: {
     content: { raw_score: 30, max_score: 40 },
     structure: { raw_score: 15, max_score: 20 },
@@ -68,43 +142,208 @@ export const defaultTeacherConsoleInput: TeacherConsoleInput = {
   reviewer_ref: "TEACHER-WRITING101",
 };
 
-function clone<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T;
-}
-
-function requireText(value: string, field: string): string {
-  const trimmed = value.trim();
-  if (!trimmed) throw new Error(`${field} is required.`);
-  return trimmed;
-}
-
-function requireFinite(value: number, field: string): number {
-  if (!Number.isFinite(value))
-    throw new Error(`${field} must be a finite number.`);
+export function validatePolicyProfile(profile: PolicyProfile): PolicyProfile {
+  const value = clone(profile);
+  value.profile_id = requireText(value.profile_id, "profile_id");
+  value.course_id = requireText(value.course_id, "course_id");
+  value.course_name = requireText(value.course_name, "course_name");
+  value.subject_name = requireText(value.subject_name, "subject_name");
+  value.teacher_label = requireText(value.teacher_label, "teacher_label");
+  value.assignment_id = requireText(value.assignment_id, "assignment_id");
+  value.assignment_name = requireText(value.assignment_name, "assignment_name");
+  value.policy_version = requireText(value.policy_version, "policy_version");
+  value.created_at = requireText(
+    value.created_at || new Date().toISOString(),
+    "created_at"
+  );
+  if (!Array.isArray(value.grading_items) || value.grading_items.length === 0) {
+    throw new Error("At least one grading item is required.");
+  }
+  const itemIds = new Set<string>();
+  let totalWeight = 0;
+  value.grading_items = value.grading_items.map((item, index) => {
+    item.item_id = requireText(item.item_id, `grading_items[${index}].item_id`);
+    item.item_name = requireText(
+      item.item_name,
+      `grading_items[${index}].item_name`
+    );
+    item.max_score = requireFinite(
+      item.max_score,
+      `grading_items[${index}].max_score`
+    );
+    item.weight = requireFinite(item.weight, `grading_items[${index}].weight`);
+    if (item.max_score <= 0 || item.weight <= 0)
+      throw new Error("Item max scores and weights must be greater than 0.");
+    if (itemIds.has(item.item_id))
+      throw new Error(`Duplicate grading item: ${item.item_id}`);
+    itemIds.add(item.item_id);
+    totalWeight += item.weight;
+    return item;
+  });
+  if (Math.abs(totalWeight - 100) > 0.001)
+    throw new Error("Grading item weights must total 100.");
+  if (
+    !Array.isArray(value.grade_thresholds) ||
+    value.grade_thresholds.length === 0
+  ) {
+    throw new Error("At least one grade threshold is required.");
+  }
+  const thresholdMap = new Map(
+    value.grade_thresholds.map(entry => [
+      entry.letter.toUpperCase(),
+      entry.min_score,
+    ])
+  );
+  for (const letter of ["A", "B", "C", "D", "F"]) {
+    if (!thresholdMap.has(letter))
+      throw new Error(`Grade threshold ${letter} is required.`);
+  }
+  value.grade_thresholds = value.grade_thresholds.map((entry, index) => ({
+    letter: requireText(
+      entry.letter,
+      `grade_thresholds[${index}].letter`
+    ).toUpperCase(),
+    min_score: requireFinite(
+      entry.min_score,
+      `grade_thresholds[${index}].min_score`
+    ),
+  }));
+  const normalizedThresholds = new Map(
+    value.grade_thresholds.map(entry => [entry.letter, entry.min_score])
+  );
+  if (
+    normalizedThresholds.get("A")! < normalizedThresholds.get("B")! ||
+    normalizedThresholds.get("B")! < normalizedThresholds.get("C")! ||
+    normalizedThresholds.get("C")! < normalizedThresholds.get("D")! ||
+    normalizedThresholds.get("D")! < normalizedThresholds.get("F")!
+  ) {
+    throw new Error("Grade thresholds must descend from A through F.");
+  }
+  value.operational_rules = (value.operational_rules || []).map(
+    (rule, index) => {
+      rule.rule_id = requireText(
+        rule.rule_id,
+        `operational_rules[${index}].rule_id`
+      );
+      rule.teacher_reason = requireText(
+        rule.teacher_reason,
+        `operational_rules[${index}].teacher_reason`
+      );
+      if (
+        rule.rule_type !== "late_penalty" &&
+        rule.rule_type !== "manual_adjustment"
+      ) {
+        throw new Error(`Unsupported rule type: ${rule.rule_type}`);
+      }
+      if (!rule.parameters || typeof rule.parameters !== "object")
+        rule.parameters = {};
+      return rule;
+    }
+  );
+  for (const ruleType of ["late_penalty", "manual_adjustment"] as const) {
+    if (
+      value.operational_rules.filter(rule => rule.rule_type === ruleType)
+        .length !== 1
+    ) {
+      throw new Error(`Policy must define exactly one ${ruleType} rule.`);
+    }
+  }
+  const latePenalty = value.operational_rules.find(
+    rule => rule.rule_type === "late_penalty"
+  )!;
+  const pointsPerDay = Number(latePenalty.parameters.points_per_day);
+  if (!Number.isFinite(pointsPerDay) || pointsPerDay < 0) {
+    throw new Error("late_penalty points_per_day must be 0 or greater.");
+  }
   return value;
 }
 
-function validateInput(input: TeacherConsoleInput): void {
-  requireText(input.course_id, "course_id");
-  requireText(input.assignment_id, "assignment_id");
-  requireText(input.student_id, "student_id");
+export function policyProfileToRule(
+  profile: PolicyProfile
+): TeacherRuleDocumentV015 {
+  const policy = validatePolicyProfile(profile);
+  const thresholds = Object.fromEntries(
+    policy.grade_thresholds.map(entry => [entry.letter, entry.min_score])
+  );
+  const pass = Number(thresholds.D ?? thresholds.F ?? 0);
+  const operationalRules: TeacherRule[] = policy.operational_rules.map(rule => {
+    if (rule.rule_type === "late_penalty") {
+      return {
+        rule_id: rule.rule_id,
+        rule_type: "late_penalty",
+        value: requireFinite(
+          Number(rule.parameters.points_per_day ?? 0),
+          `${rule.rule_id}.points_per_day`
+        ),
+        requires_review: Boolean(rule.parameters.requires_review ?? false),
+        teacher_reason: rule.teacher_reason,
+      };
+    }
+    return {
+      rule_id: rule.rule_id,
+      rule_type: "manual_adjustment",
+      requires_review: true,
+      teacher_reason: rule.teacher_reason,
+    };
+  });
+  operationalRules.push({
+    rule_id: "profile_pass_threshold",
+    rule_type: "pass_threshold",
+    threshold: pass,
+    requires_review: false,
+    teacher_reason:
+      "Pass threshold derived from the teacher-defined grade thresholds.",
+  });
+  return {
+    course_id: policy.course_id,
+    assignment_id: policy.assignment_id,
+    grading_context: policy.assignment_name,
+    grading_items: policy.grading_items.map(item => ({
+      item_id: item.item_id,
+      name: item.item_name,
+      weight: item.weight,
+      max_points: item.max_score,
+    })),
+    grading_thresholds: { pass },
+    letter_grade_policy: {
+      A: Number(thresholds.A),
+      B: Number(thresholds.B),
+      C: Number(thresholds.C),
+      D: Number(thresholds.D),
+      F: Number(thresholds.F),
+    },
+    operational_rules: operationalRules,
+    rule_author: policy.teacher_label,
+    teacher_id: policy.teacher_label,
+    created_at: policy.created_at,
+    policy_version: policy.policy_version,
+  };
+}
+
+function validateInput(input: TeacherConsoleInput): PolicyProfile {
+  const policy = validatePolicyProfile(input.policy);
+  requireText(input.student_ref, "student_ref");
   requireText(input.teacher_comment, "teacher_comment");
   requireText(input.reviewer_ref, "reviewer_ref");
   requireFinite(input.late_days, "late_days");
   requireFinite(input.manual_adjustment, "manual_adjustment");
   if (input.late_days < 0) throw new Error("late_days must be 0 or greater.");
-
-  for (const [itemId, score] of Object.entries(input.scores)) {
-    requireFinite(score.raw_score, `${itemId} raw score`);
-    requireFinite(score.max_score, `${itemId} max score`);
-    if (score.max_score <= 0)
-      throw new Error(`${itemId} max score must be greater than 0.`);
-    if (score.raw_score < 0 || score.raw_score > score.max_score) {
+  for (const item of policy.grading_items) {
+    const score = input.scores[item.item_id];
+    if (!score) throw new Error(`Missing score for ${item.item_id}.`);
+    requireFinite(score.raw_score, `${item.item_id} raw score`);
+    requireFinite(score.max_score, `${item.item_id} max score`);
+    if (
+      score.max_score <= 0 ||
+      score.raw_score < 0 ||
+      score.raw_score > score.max_score
+    ) {
       throw new Error(
-        `${itemId} raw score must be between 0 and its max score.`
+        `${item.item_id} raw score must be between 0 and its max score.`
       );
     }
   }
+  return policy;
 }
 
 function applicationDelta(
@@ -117,10 +356,11 @@ function applicationDelta(
   );
 }
 
-export function buildStudentSummaryV017(
+export function buildStudentSummaryV018(
   receipt: GradeReceiptV015,
   rule: TeacherRuleDocumentV015,
-  sidecar: HumanReviewSidecarV015
+  sidecar: HumanReviewSidecarV015,
+  policy: PolicyProfile
 ): string {
   const itemLines = receipt.input_scores.map(score => {
     const item = rule.grading_items.find(
@@ -140,28 +380,43 @@ export function buildStudentSummaryV017(
       application =>
         `- ${application.rule_id} ${application.rule_type}: ${application.delta || "0.00"} points`
     );
-
   return (
     [
-      "Novara Grade Ledger 学生向け説明",
+      "Novara Grade Ledger Student Summary",
       "",
-      `学生: ${receipt.student_ref}`,
-      `授業 / 課題: ${rule.course_id} / ${rule.assignment_id || rule.grading_context || "-"}`,
-      `適用ルール: ${rule.policy_version}`,
+      `Student: ${receipt.student_ref}`,
+      `Course: ${policy.course_name} (${policy.course_id})`,
+      `Subject: ${policy.subject_name}`,
+      `Assignment: ${policy.assignment_name} (${policy.assignment_id})`,
+      `Policy version: ${policy.policy_version}`,
       "",
-      "計算過程:",
+      "Calculation:",
       ...itemLines,
-      `- 基礎点: ${receipt.rule_trace.base_score}`,
+      `- Base score: ${receipt.rule_trace.base_score}`,
       ...adjustmentLines,
-      `- 最終得点: ${receipt.computed_total}`,
-      `評価: ${receipt.computed_letter_grade}`,
+      `- Final total: ${receipt.computed_total}`,
+      `Letter grade: ${receipt.computed_letter_grade}`,
       "",
-      `先生による確認: ${sidecar.review_status}`,
-      `先生からのコメント: ${sidecar.teacher_comment}`,
+      `Teacher review: ${sidecar.review_status}`,
+      `Teacher comment: ${sidecar.teacher_comment}`,
       "",
-      "これは計算記録です。証明書ではありません。",
-      "Novaraは成績の正しさ・公平性を保証しません。計算過程と改ざん検知情報を記録します。",
+      "This is a calculation record, not a certificate.",
+      "Novara does not define the grading policy. The teacher defines the policy. Novara records and verifies its application.",
     ].join("\n") + "\n"
+  );
+}
+
+// Kept for compatibility with the v0.1.7 focused test import.
+export function buildStudentSummaryV017(
+  receipt: GradeReceiptV015,
+  rule: TeacherRuleDocumentV015,
+  sidecar: HumanReviewSidecarV015
+): string {
+  return buildStudentSummaryV018(
+    receipt,
+    rule,
+    sidecar,
+    defaultPolicyProfile()
   );
 }
 
@@ -174,43 +429,44 @@ export function readTeacherRule(): TeacherRuleDocumentV015 {
 export function buildTeacherConsoleResult(
   input: TeacherConsoleInput
 ): TeacherConsoleResult {
-  validateInput(input);
-  const rule = clone(readTeacherRule());
-  rule.course_id = requireText(input.course_id, "course_id");
-  rule.assignment_id = requireText(input.assignment_id, "assignment_id");
-  const studentId = requireText(input.student_id, "student_id");
-  const generatedAt = rule.created_at;
-  const decisionId = `GRADE-${rule.course_id}-${rule.assignment_id}-${studentId}`;
+  const policy = validateInput(input);
+  const rule = policyProfileToRule(policy);
+  const studentId = requireText(input.student_ref, "student_ref");
+  const generatedAt = new Date().toISOString();
+  const decisionId = `GRADE-${rule.course_id}-${rule.assignment_id}-${studentId}-${generatedAt.replace(/[^0-9]/g, "")}`;
   const sidecarRef = `review-sidecars/${studentId}.json`;
-  const facts: RuleFact[] = [
-    {
+  const lateRule = rule.operational_rules.find(
+    candidate => candidate.rule_type === "late_penalty"
+  );
+  const manualRule = rule.operational_rules.find(
+    candidate => candidate.rule_type === "manual_adjustment"
+  );
+  const facts: RuleFact[] = [];
+  if (lateRule)
+    facts.push({
       student_id: studentId,
-      rule_id: "R2",
+      rule_id: lateRule.rule_id,
       fact_name: "days_late",
       fact_value: input.late_days,
-    },
-    {
+    });
+  if (manualRule)
+    facts.push({
       student_id: studentId,
-      rule_id: "R3",
+      rule_id: manualRule.rule_id,
       fact_name: "manual_adjustment_points",
       fact_value: input.manual_adjustment,
       teacher_reason: requireText(input.teacher_comment, "teacher_comment"),
-    },
-  ];
+    });
   const receipt = buildGradeReceiptV015({
     decisionId,
     studentId,
-    teacherRuleRef: TEACHER_RULE_PATH,
+    teacherRuleRef: `teacher-console-store/policies/${policy.profile_id}.json`,
     rule,
-    inputScores: rule.grading_items.map(item => ({
+    inputScores: policy.grading_items.map(item => ({
       item_id: item.item_id,
-      item_name: item.name,
-      raw_score:
-        input.scores[item.item_id as keyof TeacherConsoleInput["scores"]]
-          .raw_score,
-      max_score:
-        input.scores[item.item_id as keyof TeacherConsoleInput["scores"]]
-          .max_score,
+      item_name: item.item_name,
+      raw_score: input.scores[item.item_id].raw_score,
+      max_score: input.scores[item.item_id].max_score,
     })),
     facts,
     generatedAt,
@@ -242,20 +498,13 @@ export function buildTeacherConsoleResult(
     linked_receipt_digest: receipt.receipt_digest,
   });
   const verification = verifyGradeReceiptV015(receipt, rule, sidecar);
-
   return {
+    policy,
     rule,
     receipt,
     sidecar,
     verification,
-    verification_copy: {
-      label: VERIFICATION_STATUS[verification.result],
-      annotation:
-        verification.result === "MATCH"
-          ? STATUS_ANNOTATIONS.RULE_MATCHED
-          : STATUS_ANNOTATIONS.RULE_MISMATCH,
-    },
-    student_summary: buildStudentSummaryV017(receipt, rule, sidecar),
+    student_summary: buildStudentSummaryV018(receipt, rule, sidecar, policy),
     summary: {
       base_score: receipt.rule_trace.base_score,
       late_penalty: applicationDelta(
