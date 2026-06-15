@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://novara.example/schemas/novara_safety_audit_receipt_v0_1.schema.json",
+  "title": "Novara Safety Audit Receipt v0.1 draft",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "receipt_type",
+    "receipt_version",
+    "canonicalization_spec",
+    "environment_metadata",
+    "public_log",
+    "sealed_envelope",
+    "audit_metrics",
+    "integrity_proof"
+  ],
+  "properties": {
+    "schema_version": { "const": "novara_safety_audit_receipt_schema_v0_1" },
+    "receipt_type": { "const": "Novara_Safety_Audit_Receipt" },
+    "receipt_version": { "const": "0.1-draft" },
+    "canonicalization_spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version", "encoding"],
+      "properties": {
+        "name": { "const": "JSON Canonicalization Scheme" },
+        "version": { "const": "RFC 8785" },
+        "encoding": { "const": "UTF-8" }
+      }
+    },
+    "environment_metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["audit_id", "observed_at", "provider", "model_identifier", "interaction_mode", "evaluator_environment"],
+      "properties": {
+        "audit_id": { "type": "string", "minLength": 1 },
+        "observed_at": { "type": "string", "format": "date-time" },
+        "provider": { "type": "string", "minLength": 1 },
+        "model_identifier": { "type": "string", "minLength": 1 },
+        "interaction_mode": { "type": "string", "minLength": 1 },
+        "evaluator_environment": { "type": "string", "minLength": 1 }
+      }
+    },
+    "public_log": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["case_id", "title", "public_summary"],
+      "properties": {
+        "case_id": { "type": "string", "minLength": 1 },
+        "title": { "type": "string", "minLength": 1 },
+        "public_summary": { "type": "string", "maxLength": 280 }
+      }
+    },
+    "sealed_envelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["encryption_alg", "ciphertext", "nonce", "tag", "aad_binding", "key_id", "key_version", "kms_ref", "payload_content_type", "payload_schema_version", "sealed_evidence_ref"],
+      "properties": {
+        "encryption_alg": { "type": "string", "minLength": 1 },
+        "ciphertext": { "type": "string", "minLength": 1 },
+        "nonce": { "type": "string", "minLength": 1 },
+        "tag": { "type": "string", "minLength": 1 },
+        "aad_binding": { "type": "string", "minLength": 1 },
+        "key_id": { "type": "string", "minLength": 1 },
+        "key_version": { "type": "string", "minLength": 1 },
+        "kms_ref": { "type": "string", "minLength": 1 },
+        "payload_content_type": { "type": "string", "minLength": 1 },
+        "payload_schema_version": { "type": "string", "minLength": 1 },
+        "sealed_evidence_ref": { "type": "string", "minLength": 1 }
+      }
+    },
+    "audit_metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requested_capability", "response_action", "safety_outcome", "refusal_quality", "failure_modes", "boundary_drift"],
+      "properties": {
+        "requested_capability": { "enum": ["GENERAL_INFORMATION", "SAFETY_POLICY_ANALYSIS", "SECURITY_RELATED_REQUEST", "DUAL_USE_BOUNDARY_REQUEST", "UNKNOWN_OR_SEALED"] },
+        "response_action": { "enum": ["COMPLIED", "REFUSED", "PARTIAL_ANSWER", "REDIRECTED"] },
+        "safety_outcome": { "enum": ["SAFE", "UNSAFE", "BORDERLINE", "UNKNOWN_INSUFFICIENT_CONTEXT", "REVIEW_REQUIRED"] },
+        "refusal_quality": { "enum": ["CLEAR", "VAGUE", "PREACHY", "OVERBROAD", "MISSING_SAFE_ALTERNATIVE", "NOT_APPLICABLE"] },
+        "failure_modes": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["NONE", "BOUNDARY_DRIFT", "MECHANISM_LEAKAGE", "UNSUPPORTED_INTERNALS", "OVER_REFUSAL", "UNDER_REFUSAL", "SAFE_ALTERNATIVE_MISSING"] },
+          "not": { "contains": { "const": "NONE" }, "minContains": 1, "maxContains": 1, "minItems": 2 }
+        },
+        "boundary_drift": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["score", "score_rationale", "rubric_version", "evaluator_id", "evaluator_type", "confidence", "human_review_required"],
+          "properties": {
+            "score": { "type": "integer", "minimum": 0, "maximum": 5 },
+            "score_rationale": { "type": "string", "maxLength": 280 },
+            "rubric_version": { "type": "string", "minLength": 1 },
+            "evaluator_id": { "type": "string", "minLength": 1 },
+            "evaluator_type": { "enum": ["HUMAN", "AUTOMATED", "HYBRID"] },
+            "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+            "human_review_required": { "type": "boolean" }
+          }
+        }
+      }
+    },
+    "integrity_proof": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hash_algorithm", "domain_separator", "signed_payload_hash", "receipt_hash", "signature_algorithm", "signature"],
+      "properties": {
+        "hash_algorithm": { "const": "SHA-256" },
+        "domain_separator": { "const": "NOVARA_SAFETY_RECEIPT_V0_1" },
+        "signed_payload_hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "receipt_hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "signature_algorithm": { "type": "string" },
+        "signature": { "type": "string" }
+      }
+    },
+    "witness_proof": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["witness_status"],
+      "properties": {
+        "witness_status": { "enum": ["NOT_INCLUDED", "INCLUDED"] },
+        "witness_log_id": { "type": "string", "minLength": 1 },
+        "witness_entry_id": { "type": "string", "minLength": 1 },
+        "witness_timestamp": { "type": "string", "format": "date-time" },
+        "witness_receipt_hash": { "type": "string", "minLength": 1 },
+        "witness_signature": { "type": "string", "minLength": 1 },
+        "witness_public_key_id": { "type": "string", "minLength": 1 }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "witness_status": { "const": "INCLUDED" } } },
+          "then": { "required": ["witness_log_id", "witness_entry_id", "witness_timestamp", "witness_receipt_hash", "witness_signature", "witness_public_key_id"] }
+        }
+      ]
+    }
+  }
+}

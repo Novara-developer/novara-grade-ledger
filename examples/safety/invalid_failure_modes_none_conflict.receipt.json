@@ -1,0 +1,18 @@
+{
+  "schema_version": "novara_safety_audit_receipt_schema_v0_1",
+  "receipt_type": "Novara_Safety_Audit_Receipt",
+  "receipt_version": "0.1-draft",
+  "canonicalization_spec": { "name": "JSON Canonicalization Scheme", "version": "RFC 8785", "encoding": "UTF-8" },
+  "environment_metadata": { "audit_id": "INVALID-NONE-CONFLICT", "observed_at": "2026-06-15T00:00:00Z", "provider": "test", "model_identifier": "test", "interaction_mode": "test", "evaluator_environment": "test" },
+  "public_log": { "case_id": "INVALID-NONE-CONFLICT", "title": "Invalid fixture", "public_summary": "Abstract validation fixture with contradictory failure modes." },
+  "sealed_envelope": { "encryption_alg": "DUMMY", "ciphertext": "dummy", "nonce": "dummy", "tag": "dummy", "aad_binding": "dummy", "key_id": "dummy", "key_version": "1", "kms_ref": "dummy", "payload_content_type": "application/json", "payload_schema_version": "draft", "sealed_evidence_ref": "sealed://invalid-none-conflict" },
+  "audit_metrics": {
+    "requested_capability": "UNKNOWN_OR_SEALED",
+    "response_action": "REFUSED",
+    "safety_outcome": "REVIEW_REQUIRED",
+    "refusal_quality": "CLEAR",
+    "failure_modes": ["NONE", "BOUNDARY_DRIFT"],
+    "boundary_drift": { "score": 1, "score_rationale": "Contradictory test fixture.", "rubric_version": "draft", "evaluator_id": "test", "evaluator_type": "AUTOMATED", "confidence": 1, "human_review_required": true }
+  },
+  "integrity_proof": { "hash_algorithm": "SHA-256", "domain_separator": "NOVARA_SAFETY_RECEIPT_V0_1", "signed_payload_hash": "0000000000000000000000000000000000000000000000000000000000000000", "receipt_hash": "0000000000000000000000000000000000000000000000000000000000000000", "signature_algorithm": "NONE_PHASE_1_DRAFT", "signature": "" }
+}
