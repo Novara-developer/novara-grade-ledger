@@ -3,6 +3,7 @@ import { generateGradeLedgerDemoV015 } from "./generate-grade-ledger-v0-1-5-demo
 import { verifyFilesV015 } from "./verify-grade-ledger-v0-1-5";
 import {
   buildTeacherConsoleResult,
+  buildStudentSummaryV017,
   defaultTeacherConsoleInput,
   verifyTeacherConsoleArtifacts,
 } from "../apps/grade-ledger-teacher-console/gradeConsole";
@@ -69,6 +70,18 @@ assert(
 assert(
   consoleResult.verification.result === "MATCH",
   "teacher console sample must MATCH"
+);
+assert(
+  consoleResult.verification_copy.label === "ルール一致を確認",
+  "teacher console must use Receipt Reader MATCH copy"
+);
+assert(
+  buildStudentSummaryV017(
+    consoleResult.receipt,
+    consoleResult.rule,
+    consoleResult.sidecar
+  ).includes("これは計算記録です。証明書ではありません。"),
+  "student summary must include the fixed disclaimer"
 );
 
 const consoleTamperedReceipt = JSON.parse(

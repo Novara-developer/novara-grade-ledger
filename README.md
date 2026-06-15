@@ -43,45 +43,45 @@ No network connection, API key, or AI service is used.
 
 Generate the demo receipts, review sidecars, tampered examples, and summaries:
 
-~~~bash
+```bash
 pnpm run demo:grade:v0.1.5
-~~~
+```
 
 Verify the valid reviewed sample:
 
-~~~bash
+```bash
 pnpm run verify:grade:v0.1.5 -- out/grade-ledger-v0-1-5-demo/receipts/STUDENT_B.json out/grade-ledger-v0-1-5-demo/review-sidecars/STUDENT_B.json
-~~~
+```
 
 Expected first line: `MATCH`.
 
 Verify the intentionally tampered receipt against the original review sidecar:
 
-~~~bash
+```bash
 pnpm run verify:grade:v0.1.5 -- out/grade-ledger-v0-1-5-demo/tampered/STUDENT_B-receipt-tampered.json out/grade-ledger-v0-1-5-demo/review-sidecars/STUDENT_B.json
-~~~
+```
 
 Expected first line: `MISMATCH`. The command exits with status 1 because alteration was detected. Its fail codes include `FAIL_RECEIPT_DIGEST_MISMATCH` and `FAIL_TOTAL_MISMATCH`.
 
 Read the teacher-facing explanation:
 
-~~~bash
+```bash
 cat out/grade-ledger-v0-1-5-demo/summaries/STUDENT_B.txt
-~~~
+```
 
 Run all focused v0.1.5 demo checks:
 
-~~~bash
+```bash
 pnpm run test:grade:v0.1.5
-~~~
+```
 
 ## v0.1.5 Teacher Input Console
 
 Open the local teacher proof console:
 
-~~~bash
+```bash
 pnpm run console:grade:v0.1.5
-~~~
+```
 
 Then visit `http://127.0.0.1:4175`. The console runs on loopback only, uses demo data, and makes no external API or network-service calls.
 
@@ -89,9 +89,9 @@ The receipt answers what rule was used, which scores and adjustments produced th
 
 ## Run the Demo
 
-~~~bash
+```bash
 npm run demo:grade
-~~~
+```
 
 The demo will:
 
@@ -103,13 +103,13 @@ The demo will:
 
 ## Run the Tests
 
-~~~bash
+```bash
 npm run test:grade
-~~~
+```
 
 Expected output:
 
-~~~text
+```text
 NOVARA GRADE LEDGER TESTS
 
 MATCH receipt: MATCH
@@ -118,40 +118,53 @@ Tampered receipt: MISMATCH
 Signature tampered receipt: MISMATCH
 
 PASS: all grade ledger checks passed
-~~~
+```
 
 ## Deterministic Auditor Pack
 
 v0.1.2 adds a deterministic auditor pack flow for the local prototype. It uses `NOVARA_FIXED_TIME_UTC=2026-05-26T00:00:00.000Z` for generated receipt timestamps, verifier execution timestamps, transparency log inclusion timestamps, manifest timestamps, release attestation timestamps, and package file modification times.
 
-~~~bash
+```bash
 npm run pack:auditor:v0.1.2
 npm run test:auditor-pack:v0.1.2
-~~~
+```
 
 The verification command builds the v0.1.2 auditor pack twice from clean output paths and confirms both ZIP SHA-256 hashes match.
 
 ## Generate Receipts
 
-~~~bash
+```bash
 npm run verify:grade
-~~~
+```
 
 Generated receipts are written to:
 
-~~~text
+```text
 out/grade-ledger/
-~~~
+```
+
+## Teacher Console
+
+The v0.1.7 UX-hardened Teacher Console remains local-only and uses the v0.1.5
+receipt generation and verifier semantics.
+
+```bash
+npm run console:grade:v0.1.5
+```
+
+Open `http://127.0.0.1:4175`, generate a receipt, download `receipt.json`,
+`human_review_note.json`, and `student_summary.txt`, then verify the receipt
+locally with the existing v0.1.5 verifier flow.
 
 ## Verify One Receipt
 
-~~~bash
+```bash
 npm run verify:receipt -- out/grade-ledger/GRADE-ITM101-STUDENT001.json
-~~~
+```
 
 ## Key Files
 
-~~~text
+```text
 shared/gradeLedgerEngine.ts
 scripts/verify-grade-ledger.ts
 scripts/verify-receipt.ts
@@ -163,7 +176,7 @@ docs/grade-ledger/working_prototype_status_v0_1.md
 docs/grade-ledger/release_v0_1.md
 docs/incident-cards/novara_incident_card_v0_2_unitedhealth_navihealth.md
 docs/regulatory-bridge/novara_regulatory_bridge_v0_1.md
-~~~
+```
 
 ## What Novara Is Not
 

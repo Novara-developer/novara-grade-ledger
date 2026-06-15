@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="ja">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -11,19 +11,18 @@
     <main class="shell">
       <header class="hero">
         <div>
-          <p class="eyebrow">NOVARA GRADE LEDGER / v0.1.5</p>
-          <h1>Teacher Input Console</h1>
+          <p class="eyebrow">NOVARA GRADE LEDGER / v0.1.7 UX HARDENING</p>
+          <h1>Teacher Console</h1>
           <p class="lede">
-            Local proof console for teacher-defined grading rules and tamper
-            verification.
+            先生定義ルール、計算過程、Receipt確認結果を読みやすく表示するローカル証跡コンソール。
           </p>
         </div>
         <div class="local-badge"><span></span>OFFLINE / LOOPBACK ONLY</div>
       </header>
 
       <section class="notice">
-        <strong>Demo data only.</strong> This console does not use real student
-        data, external APIs, or network services.
+        <strong>Local only.</strong> This console runs on 127.0.0.1 only and
+        does not call external APIs.
       </section>
 
       <form id="grade-form" class="workspace">
@@ -31,10 +30,10 @@
           <div class="panel-heading">
             <div>
               <span class="step">01</span>
-              <h2>Decision Input</h2>
+              <h2>入力</h2>
             </div>
             <button id="reset-button" type="button" class="button secondary">
-              Reset sample
+              Reset Demo Data
             </button>
           </div>
 
@@ -76,18 +75,15 @@
             ></textarea>
           </label>
           <p id="form-error" class="error" role="alert"></p>
-          <button class="button primary" type="submit">
-            Generate and verify receipt
-          </button>
+          <button class="button primary" type="submit">Generate Receipt</button>
         </section>
 
         <section class="panel result-panel">
           <div class="panel-heading">
             <div>
               <span class="step">02</span>
-              <h2>Verified Result</h2>
+              <h2>計算結果</h2>
             </div>
-            <div id="verdict" class="verdict">MATCH</div>
           </div>
           <div class="metric-grid">
             <article>
@@ -111,14 +107,56 @@
             </article>
           </div>
 
+          <div class="section-block">
+            <div class="section-heading">
+              <span class="step">03</span>
+              <h2>先生定義ルール</h2>
+            </div>
+            <dl class="rule-meta">
+              <div>
+                <dt>Course</dt>
+                <dd id="rule-course">--</dd>
+              </div>
+              <div>
+                <dt>Assignment</dt>
+                <dd id="rule-assignment">--</dd>
+              </div>
+              <div>
+                <dt>Policy</dt>
+                <dd id="rule-version">--</dd>
+              </div>
+              <div>
+                <dt>Author</dt>
+                <dd id="rule-author">--</dd>
+              </div>
+            </dl>
+            <ul id="rule-items" class="plain-list"></ul>
+            <ul id="rule-operations" class="plain-list"></ul>
+          </div>
+
           <div class="verification-block">
+            <div class="section-heading verification-heading">
+              <div>
+                <span class="step">04</span>
+                <h2>Receipt確認結果</h2>
+              </div>
+              <div id="verdict" class="verdict">確認不能</div>
+            </div>
+            <p id="verification-annotation" class="annotation"></p>
             <span>Verifier fail codes</span>
             <div id="fail-codes" class="fail-codes"><code>NONE</code></div>
           </div>
 
+          <div class="disclaimer" role="note">
+            <strong>これは計算記録です。証明書ではありません。</strong>
+            <span
+              >Novaraは成績の正しさ・公平性を保証しません。計算過程と改ざん検知情報を記録します。</span
+            >
+          </div>
+
           <div class="tamper-box">
             <div>
-              <span class="step">03</span>
+              <span class="step">07</span>
               <h2>Tamper Tests</h2>
             </div>
             <p>
@@ -140,18 +178,56 @@
       <section class="json-grid">
         <article class="panel json-panel">
           <div class="panel-heading">
-            <h2>Grade Receipt JSON</h2>
-            <span>grade_ledger</span>
+            <div>
+              <span class="step">05</span>
+              <h2>Receipt</h2>
+            </div>
+            <button
+              type="button"
+              class="button secondary"
+              data-download="receipt"
+              disabled
+            >
+              Download receipt.json
+            </button>
           </div>
           <pre id="receipt-json"></pre>
         </article>
         <article class="panel json-panel">
           <div class="panel-heading">
-            <h2>Human Review Sidecar JSON</h2>
-            <span>human_review</span>
+            <div>
+              <span class="step">06</span>
+              <h2>Human Review Note</h2>
+            </div>
+            <button
+              type="button"
+              class="button secondary"
+              data-download="review"
+              disabled
+            >
+              Download human_review_note.json
+            </button>
           </div>
           <pre id="sidecar-json"></pre>
         </article>
+      </section>
+
+      <section class="panel student-panel">
+        <div class="panel-heading">
+          <div>
+            <span class="step">07</span>
+            <h2>学生向け説明</h2>
+          </div>
+          <button
+            type="button"
+            class="button secondary"
+            data-download="summary"
+            disabled
+          >
+            Download student_summary.txt
+          </button>
+        </div>
+        <pre id="student-summary"></pre>
       </section>
     </main>
     <script type="module" src="/app.js"></script>

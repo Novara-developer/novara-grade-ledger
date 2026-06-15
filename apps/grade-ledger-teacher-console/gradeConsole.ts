@@ -8,6 +8,10 @@ import {
   type TeacherRuleDocumentV015,
 } from "../../shared/gradeLedgerDemoV015";
 import type { RuleApplication, RuleFact } from "../../shared/teacherRulesV015";
+import {
+  STATUS_ANNOTATIONS,
+  VERIFICATION_STATUS,
+} from "../../shared/receiptReaderCopyV01";
 
 export const TEACHER_RULE_PATH = "data/grade-ledger-v0-1-5/teacher-rule.json";
 
@@ -32,6 +36,11 @@ export type TeacherConsoleResult = {
   receipt: GradeReceiptV015;
   sidecar: HumanReviewSidecarV015;
   verification: ReturnType<typeof verifyGradeReceiptV015>;
+  verification_copy: {
+    label: string;
+    annotation: string;
+  };
+  student_summary: string;
   summary: {
     base_score: string;
     late_penalty: string;
@@ -105,6 +114,54 @@ function applicationDelta(
   return (
     applications.find(application => application.rule_type === ruleType)
       ?.delta || "0.00"
+  );
+}
+
+export function buildStudentSummaryV017(
+  receipt: GradeReceiptV015,
+  rule: TeacherRuleDocumentV015,
+  sidecar: HumanReviewSidecarV015
+): string {
+  const itemLines = receipt.input_scores.map(score => {
+    const item = rule.grading_items.find(
+      candidate => candidate.item_id === score.item_id
+    );
+    const weight = item?.weight ?? 0;
+    const contribution = (score.raw_score / score.max_score) * weight;
+    return `- ${score.item_name}: ${score.raw_score}/${score.max_score} x ${weight}% = ${contribution.toFixed(2)} points`;
+  });
+  const adjustmentLines = receipt.rule_trace.rule_applications
+    .filter(
+      application =>
+        application.rule_type === "late_penalty" ||
+        application.rule_type === "manual_adjustment"
+    )
+    .map(
+      application =>
+        `- ${application.rule_id} ${application.rule_type}: ${application.delta || "0.00"} points`
+    );
+
+  return (
+    [
+      "Novara Grade Ledger 学生向け説明",
+      "",
+      `学生: ${receipt.student_ref}`,
+      `授業 / 課題: ${rule.course_id} / ${rule.assignment_id || rule.grading_context || "-"}`,
+      `適用ルール: ${rule.policy_version}`,
+      "",
+      "計算過程:",
+      ...itemLines,
+      `- 基礎点: ${receipt.rule_trace.base_score}`,
+      ...adjustmentLines,
+      `- 最終得点: ${receipt.computed_total}`,
+      `評価: ${receipt.computed_letter_grade}`,
+      "",
+      `先生による確認: ${sidecar.review_status}`,
+      `先生からのコメント: ${sidecar.teacher_comment}`,
+      "",
+      "これは計算記録です。証明書ではありません。",
+      "Novaraは成績の正しさ・公平性を保証しません。計算過程と改ざん検知情報を記録します。",
+    ].join("\n") + "\n"
   );
 }
 
@@ -191,6 +248,14 @@ export function buildTeacherConsoleResult(
     receipt,
     sidecar,
     verification,
+    verification_copy: {
+      label: VERIFICATION_STATUS[verification.result],
+      annotation:
+        verification.result === "MATCH"
+          ? STATUS_ANNOTATIONS.RULE_MATCHED
+          : STATUS_ANNOTATIONS.RULE_MISMATCH,
+    },
+    student_summary: buildStudentSummaryV017(receipt, rule, sidecar),
     summary: {
       base_score: receipt.rule_trace.base_score,
       late_penalty: applicationDelta(
