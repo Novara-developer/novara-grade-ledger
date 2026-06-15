@@ -75,6 +75,16 @@ Run all focused v0.1.5 demo checks:
 pnpm run test:grade:v0.1.5
 ~~~
 
+## v0.1.5 Teacher Input Console
+
+Open the local teacher proof console:
+
+~~~bash
+pnpm run console:grade:v0.1.5
+~~~
+
+Then visit `http://127.0.0.1:4175`. The console runs on loopback only, uses demo data, and makes no external API or network-service calls.
+
 The receipt answers what rule was used, which scores and adjustments produced the total, and which letter-grade threshold applied. The sidecar records who reviewed teacher judgment and what changed. The verifier then recomputes those claims and checks every digest. A normal spreadsheet can show cells and formulas, but it usually does not bind the policy, inputs, review record, and final decision into independently verifiable tamper evidence.
 
 ## Run the Demo
