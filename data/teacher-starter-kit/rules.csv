@@ -1,0 +1,5 @@
+rule_id,rule_type,component_name,threshold,value,requires_review,teacher_reason
+R1,min_required,Content,60,,true,Content below the minimum requires teacher review.
+R2,late_penalty,,,2,false,Late submissions lose 2 points per late day.
+R3,manual_adjustment,,,,true,Manual adjustment is allowed only as teacher judgment with review.
+R4,pass_threshold,,60,,false,Final score must meet the course pass threshold.

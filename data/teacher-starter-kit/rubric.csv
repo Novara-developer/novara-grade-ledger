@@ -1,0 +1,5 @@
+course_id,title,version,component_id,component_name,weight,required,pass_threshold,A,B,C,D,F
+WRITING101,Short Essay Assignment,v1,content,Content,40,true,60,80,70,60,50,0
+WRITING101,Short Essay Assignment,v1,structure,Structure,20,true,60,80,70,60,50,0
+WRITING101,Short Essay Assignment,v1,expression,Expression,20,true,60,80,70,60,50,0
+WRITING101,Short Essay Assignment,v1,submission,Submission,20,true,60,80,70,60,50,0

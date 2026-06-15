@@ -1,0 +1,53 @@
+Novara Grade Ledger v0.1.2 Deterministic Auditor Pack
+
+Base tag:
+v0.1.1-signed-receipts
+
+ZIP path:
+out/auditor-pack/novara-grade-ledger-v0.1.2-deterministic-auditor-pack-auditor-pack.zip
+
+SHA-256:
+2f0b13ac6919fadc6524f97b18c5a733ad518fafd09de3ac56bc1c00fecbd563
+
+Deterministic build timestamp:
+2026-05-26T00:00:00.000Z
+
+Generated:
+2026-05-26T00:00:00.000Z
+
+Confirmed commands:
+npm run test:grade
+npm run demo:grade
+npm run report:grade
+npm run pack:auditor:v0.1.2
+npm run test:auditor-pack:v0.1.2
+
+Confirmed capabilities:
+- generate grade decision receipts
+- recompute declared grades
+- detect MATCH
+- detect MISMATCH
+- detect tampered receipts
+- detect invalid local demo issuer signatures
+- bind receipts to a minimal Policy of Record
+- generate browser report
+- produce deterministic auditor pack output from fixed inputs and timestamp
+
+Deterministic packaging controls:
+- NOVARA_FIXED_TIME_UTC=2026-05-26T00:00:00.000Z
+- TZ=UTC
+- LC_ALL=C
+- normalized file and directory modification times
+- sorted ZIP file list
+- ZIP extra attributes stripped with zip -X
+
+Important limitation:
+The ZIP file is generated output and is not tracked in git by default.
+This hash fixes the final locally generated v0.1.2 deterministic auditor pack identity.
+This hash record is excluded from the v0.1.2 ZIP to avoid making the package hash self-referential.
+
+The Ed25519 signing key is a fixed local demo key.
+This is not production PKI.
+This is not legal compliance certification.
+This is not ISO certification.
+This is not EU AI Act conformity assessment.

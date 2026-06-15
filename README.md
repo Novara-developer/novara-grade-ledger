@@ -1,0 +1,191 @@
+# Novara Grade Ledger
+
+Novara Grade Ledger is an education-focused prototype of Novara Evidence OS.
+
+It turns grading decisions into verifiable receipts, recomputes MATCH or MISMATCH, and detects tampered receipt records.
+
+## Core Claim
+
+Novara does not prove that a grade is fair.
+
+Novara does not prove that a teacher is wrong.
+
+Novara proves whether a specific grade decision had verifiable procedural evidence at the time it was made.
+
+## What This Prototype Does
+
+This prototype can:
+
+- read course rules, scores, and declared final grades
+- recompute final grades
+- detect MATCH or MISMATCH
+- generate Decision Receipt JSON files
+- verify an existing receipt
+- detect tampered receipt records
+- verify a local demo issuer signature
+- run an automated test suite
+
+Current v0.1 receipts use `declared_result`, `computed_result`, `verdict.result`, `verdict.fail_codes`, `verifier_execution`, `transparency_log_inclusion`, and receipt digest fields.
+
+The legacy signed-receipt flow uses schema `0.1.1`. The v0.1.5 teacher-rules demo below uses the portable `grade_ledger` receipt contract.
+
+## v0.1.5 Teacher-Defined Rules Demo
+
+v0.1.5 is the teacher-readable Grade Ledger demo. It keeps the existing grading engine and adds:
+
+- a clear teacher policy at `data/grade-ledger-v0-1-5/teacher-rule.json`
+- one tamper-evident receipt per student
+- a digest-linked human review sidecar when teacher judgment changed the score
+- an offline verifier that recomputes the total and letter grade
+- a plain-text explanation of why each grade was assigned
+
+No network connection, API key, or AI service is used.
+
+Generate the demo receipts, review sidecars, tampered examples, and summaries:
+
+~~~bash
+pnpm run demo:grade:v0.1.5
+~~~
+
+Verify the valid reviewed sample:
+
+~~~bash
+pnpm run verify:grade:v0.1.5 -- out/grade-ledger-v0-1-5-demo/receipts/STUDENT_B.json out/grade-ledger-v0-1-5-demo/review-sidecars/STUDENT_B.json
+~~~
+
+Expected first line: `MATCH`.
+
+Verify the intentionally tampered receipt against the original review sidecar:
+
+~~~bash
+pnpm run verify:grade:v0.1.5 -- out/grade-ledger-v0-1-5-demo/tampered/STUDENT_B-receipt-tampered.json out/grade-ledger-v0-1-5-demo/review-sidecars/STUDENT_B.json
+~~~
+
+Expected first line: `MISMATCH`. The command exits with status 1 because alteration was detected. Its fail codes include `FAIL_RECEIPT_DIGEST_MISMATCH` and `FAIL_TOTAL_MISMATCH`.
+
+Read the teacher-facing explanation:
+
+~~~bash
+cat out/grade-ledger-v0-1-5-demo/summaries/STUDENT_B.txt
+~~~
+
+Run all focused v0.1.5 demo checks:
+
+~~~bash
+pnpm run test:grade:v0.1.5
+~~~
+
+## v0.1.5 Teacher Input Console
+
+Open the local teacher proof console:
+
+~~~bash
+pnpm run console:grade:v0.1.5
+~~~
+
+Then visit `http://127.0.0.1:4175`. The console runs on loopback only, uses demo data, and makes no external API or network-service calls.
+
+The receipt answers what rule was used, which scores and adjustments produced the total, and which letter-grade threshold applied. The sidecar records who reviewed teacher judgment and what changed. The verifier then recomputes those claims and checks every digest. A normal spreadsheet can show cells and formulas, but it usually does not bind the policy, inputs, review record, and final decision into independently verifiable tamper evidence.
+
+## Run the Demo
+
+~~~bash
+npm run demo:grade
+~~~
+
+The demo will:
+
+1. generate receipts from sample grade data
+2. verify a valid MATCH receipt
+3. verify an original MISMATCH receipt
+4. create a tampered receipt
+5. detect the tampered receipt as MISMATCH
+
+## Run the Tests
+
+~~~bash
+npm run test:grade
+~~~
+
+Expected output:
+
+~~~text
+NOVARA GRADE LEDGER TESTS
+
+MATCH receipt: MATCH
+Original mismatch receipt: MISMATCH
+Tampered receipt: MISMATCH
+Signature tampered receipt: MISMATCH
+
+PASS: all grade ledger checks passed
+~~~
+
+## Deterministic Auditor Pack
+
+v0.1.2 adds a deterministic auditor pack flow for the local prototype. It uses `NOVARA_FIXED_TIME_UTC=2026-05-26T00:00:00.000Z` for generated receipt timestamps, verifier execution timestamps, transparency log inclusion timestamps, manifest timestamps, release attestation timestamps, and package file modification times.
+
+~~~bash
+npm run pack:auditor:v0.1.2
+npm run test:auditor-pack:v0.1.2
+~~~
+
+The verification command builds the v0.1.2 auditor pack twice from clean output paths and confirms both ZIP SHA-256 hashes match.
+
+## Generate Receipts
+
+~~~bash
+npm run verify:grade
+~~~
+
+Generated receipts are written to:
+
+~~~text
+out/grade-ledger/
+~~~
+
+## Verify One Receipt
+
+~~~bash
+npm run verify:receipt -- out/grade-ledger/GRADE-ITM101-STUDENT001.json
+~~~
+
+## Key Files
+
+~~~text
+shared/gradeLedgerEngine.ts
+scripts/verify-grade-ledger.ts
+scripts/verify-receipt.ts
+scripts/test-grade-ledger.ts
+scripts/demo-grade-ledger.sh
+data/sample-grade-ledger.json
+docs/grade-ledger/novara_grade_ledger_receipt_v0_1.md
+docs/grade-ledger/working_prototype_status_v0_1.md
+docs/grade-ledger/release_v0_1.md
+docs/incident-cards/novara_incident_card_v0_2_unitedhealth_navihealth.md
+docs/regulatory-bridge/novara_regulatory_bridge_v0_1.md
+~~~
+
+## What Novara Is Not
+
+Novara is not a legal compliance guarantee.
+
+Novara is not an ISO/IEC 42001 certifier.
+
+Novara is not a notified body under the EU AI Act.
+
+Novara does not replace teacher judgment, audit judgment, legal advice, or regulatory approval.
+
+Novara only verifies procedural evidence: whether a specific decision receipt matches the declared rules, inputs, checks, verifier result, and tamper-evident record.
+
+## Current Status
+
+Status: working CLI prototype
+
+Confirmed:
+
+- demo passes
+- tests pass
+- MATCH receipt verifies as MATCH
+- original mismatch receipt verifies as MISMATCH
+- tampered receipt verifies as MISMATCH
+- receipt field tampering without re-signing returns `FAIL_RECEIPT_SIGNATURE_INVALID`

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light" />
+    <title>Novara Grade Ledger Teacher Input Console</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="hero">
+        <div>
+          <p class="eyebrow">NOVARA GRADE LEDGER / v0.1.5</p>
+          <h1>Teacher Input Console</h1>
+          <p class="lede">
+            Local proof console for teacher-defined grading rules and tamper
+            verification.
+          </p>
+        </div>
+        <div class="local-badge"><span></span>OFFLINE / LOOPBACK ONLY</div>
+      </header>
+
+      <section class="notice">
+        <strong>Demo data only.</strong> This console does not use real student
+        data, external APIs, or network services.
+      </section>
+
+      <form id="grade-form" class="workspace">
+        <section class="panel input-panel">
+          <div class="panel-heading">
+            <div>
+              <span class="step">01</span>
+              <h2>Decision Input</h2>
+            </div>
+            <button id="reset-button" type="button" class="button secondary">
+              Reset sample
+            </button>
+          </div>
+
+          <div class="field-grid identity-grid">
+            <label>Course ID<input name="course_id" required /></label>
+            <label>Assignment ID<input name="assignment_id" required /></label>
+            <label>Student ID<input name="student_id" required /></label>
+          </div>
+
+          <div class="section-label">Score items</div>
+          <div class="score-header">
+            <span>Criterion</span><span>Raw score</span><span>Max score</span>
+          </div>
+          <div id="score-fields" class="score-fields"></div>
+
+          <div class="field-grid adjustments-grid">
+            <label
+              >Late days<input
+                name="late_days"
+                type="number"
+                min="0"
+                step="1"
+                required
+            /></label>
+            <label
+              >Manual adjustment<input
+                name="manual_adjustment"
+                type="number"
+                step="0.01"
+                required
+            /></label>
+            <label>Reviewer ref<input name="reviewer_ref" required /></label>
+          </div>
+          <label class="comment-field"
+            >Teacher comment<textarea
+              name="teacher_comment"
+              rows="4"
+              required
+            ></textarea>
+          </label>
+          <p id="form-error" class="error" role="alert"></p>
+          <button class="button primary" type="submit">
+            Generate and verify receipt
+          </button>
+        </section>
+
+        <section class="panel result-panel">
+          <div class="panel-heading">
+            <div>
+              <span class="step">02</span>
+              <h2>Verified Result</h2>
+            </div>
+            <div id="verdict" class="verdict">MATCH</div>
+          </div>
+          <div class="metric-grid">
+            <article>
+              <span>Base score</span><strong id="base-score">--</strong>
+            </article>
+            <article>
+              <span>Late penalty</span><strong id="late-penalty">--</strong>
+            </article>
+            <article>
+              <span>Manual adjustment</span
+              ><strong id="manual-adjustment">--</strong>
+            </article>
+            <article class="total">
+              <span>Final total</span><strong id="final-total">--</strong>
+            </article>
+            <article>
+              <span>Letter grade</span><strong id="letter-grade">--</strong>
+            </article>
+            <article>
+              <span>Teacher review</span><strong id="review-status">--</strong>
+            </article>
+          </div>
+
+          <div class="verification-block">
+            <span>Verifier fail codes</span>
+            <div id="fail-codes" class="fail-codes"><code>NONE</code></div>
+          </div>
+
+          <div class="tamper-box">
+            <div>
+              <span class="step">03</span>
+              <h2>Tamper Tests</h2>
+            </div>
+            <p>
+              Alter an artifact without regenerating its digest, then run the
+              same v0.1.5 verifier.
+            </p>
+            <div class="tamper-actions">
+              <button id="tamper-receipt" type="button" class="button danger">
+                Tamper computed_total to 99.00
+              </button>
+              <button id="tamper-sidecar" type="button" class="button danger">
+                Tamper teacher comment
+              </button>
+            </div>
+          </div>
+        </section>
+      </form>
+
+      <section class="json-grid">
+        <article class="panel json-panel">
+          <div class="panel-heading">
+            <h2>Grade Receipt JSON</h2>
+            <span>grade_ledger</span>
+          </div>
+          <pre id="receipt-json"></pre>
+        </article>
+        <article class="panel json-panel">
+          <div class="panel-heading">
+            <h2>Human Review Sidecar JSON</h2>
+            <span>human_review</span>
+          </div>
+          <pre id="sidecar-json"></pre>
+        </article>
+      </section>
+    </main>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

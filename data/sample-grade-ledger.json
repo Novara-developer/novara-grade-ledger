@@ -1,0 +1,107 @@
+{
+  "course_rule": {
+    "course_id": "ITM101",
+    "title": "Introduction to Information Technology Management",
+    "version": "v1",
+    "components": [
+      {
+        "id": "attendance",
+        "name": "Attendance",
+        "weight": 10,
+        "required": true
+      },
+      {
+        "id": "assignments",
+        "name": "Assignments",
+        "weight": 40,
+        "required": true
+      },
+      {
+        "id": "midterm",
+        "name": "Midterm Exam",
+        "weight": 20,
+        "required": true
+      },
+      {
+        "id": "final",
+        "name": "Final Exam",
+        "weight": 30,
+        "required": true
+      }
+    ],
+    "grade_scale": {
+      "pass_threshold": 60,
+      "letter_boundaries": {
+        "A": 80,
+        "B": 70,
+        "C": 60,
+        "D": 50,
+        "F": 0
+      }
+    }
+  },
+  "scores": [
+    {
+      "student_id": "STUDENT001",
+      "component_id": "attendance",
+      "raw_score": 8,
+      "max_score": 10
+    },
+    {
+      "student_id": "STUDENT001",
+      "component_id": "assignments",
+      "raw_score": 35,
+      "max_score": 40
+    },
+    {
+      "student_id": "STUDENT001",
+      "component_id": "midterm",
+      "raw_score": 16,
+      "max_score": 20
+    },
+    {
+      "student_id": "STUDENT001",
+      "component_id": "final",
+      "raw_score": 22,
+      "max_score": 30
+    },
+    {
+      "student_id": "STUDENT002",
+      "component_id": "attendance",
+      "raw_score": 8,
+      "max_score": 10
+    },
+    {
+      "student_id": "STUDENT002",
+      "component_id": "assignments",
+      "raw_score": 30,
+      "max_score": 40
+    },
+    {
+      "student_id": "STUDENT002",
+      "component_id": "midterm",
+      "raw_score": 14,
+      "max_score": 20
+    },
+    {
+      "student_id": "STUDENT002",
+      "component_id": "final",
+      "raw_score": 18,
+      "max_score": 30
+    }
+  ],
+  "final_grades": [
+    {
+      "student_id": "STUDENT001",
+      "declared_total": 81,
+      "declared_letter_grade": "A",
+      "declared_pass_status": "PASS"
+    },
+    {
+      "student_id": "STUDENT002",
+      "declared_total": 75,
+      "declared_letter_grade": "A",
+      "declared_pass_status": "PASS"
+    }
+  ]
+}

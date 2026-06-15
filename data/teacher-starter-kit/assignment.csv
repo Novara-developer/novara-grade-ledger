@@ -1,0 +1,13 @@
+course_id,title,version,student_id,component_name,component_weight,raw_score,max_score,teacher_memo
+WRITING101,Short Essay Assignment,v1,STUDENT_A,Content,40,34,40,Good content development; structure can be tightened.
+WRITING101,Short Essay Assignment,v1,STUDENT_A,Structure,20,17,20,
+WRITING101,Short Essay Assignment,v1,STUDENT_A,Expression,20,16,20,
+WRITING101,Short Essay Assignment,v1,STUDENT_A,Submission,20,18,20,
+WRITING101,Short Essay Assignment,v1,STUDENT_B,Content,40,30,40,Meets the assignment goals with room for clearer examples.
+WRITING101,Short Essay Assignment,v1,STUDENT_B,Structure,20,15,20,
+WRITING101,Short Essay Assignment,v1,STUDENT_B,Expression,20,15,20,
+WRITING101,Short Essay Assignment,v1,STUDENT_B,Submission,20,20,20,
+WRITING101,Short Essay Assignment,v1,STUDENT_C,Content,40,38,40,
+WRITING101,Short Essay Assignment,v1,STUDENT_C,Structure,20,19,20,
+WRITING101,Short Essay Assignment,v1,STUDENT_C,Expression,20,18,20,
+WRITING101,Short Essay Assignment,v1,STUDENT_C,Submission,20,20,20,
