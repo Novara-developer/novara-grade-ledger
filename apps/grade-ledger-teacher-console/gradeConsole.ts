@@ -17,6 +17,14 @@ export const TEACHER_RULE_PATH = "data/grade-ledger-v0-1-5/teacher-rule.json";
 
 export type PolicyProfile = {
   profile_id: string;
+  owner_teacher_id: string;
+  owner_teacher_display_name: string;
+  academic_year: string;
+  grade_year: string;
+  department_name: string;
+  department_id: string;
+  class_group: string;
+  class_label: string;
   course_id: string;
   course_name: string;
   subject_name: string;
@@ -38,6 +46,14 @@ export type PolicyProfile = {
     teacher_reason: string;
   }>;
   grade_thresholds: Array<{ letter: string; min_score: number }>;
+  attendance_rule: {
+    total_classes: number;
+    absence_threshold_ratio: number;
+    action_when_exceeded:
+      | "REVIEW_REQUIRED"
+      | "EVALUATION_HOLD"
+      | "CREDIT_AT_RISK";
+  };
 };
 
 export type TeacherConsoleInput = {
@@ -46,6 +62,7 @@ export type TeacherConsoleInput = {
   scores: Record<string, { raw_score: number; max_score: number }>;
   late_days: number;
   manual_adjustment: number;
+  absent_classes: number;
   teacher_comment: string;
   reviewer_ref: string;
 };
@@ -57,6 +74,15 @@ export type TeacherConsoleResult = {
   sidecar: HumanReviewSidecarV015;
   verification: ReturnType<typeof verifyGradeReceiptV015>;
   student_summary: string;
+  attendance: {
+    total_classes: number;
+    absent_classes: number;
+    absence_threshold_ratio: number;
+    threshold_exceeded: boolean;
+    action_when_exceeded: PolicyProfile["attendance_rule"]["action_when_exceeded"];
+    teacher_review_required: boolean;
+    message: string;
+  };
   summary: {
     base_score: string;
     late_penalty: string;
@@ -84,10 +110,62 @@ function requireFinite(value: unknown, field: string): number {
   return value;
 }
 
+function idPart(value: string): string {
+  return value
+    .normalize("NFKD")
+    .replace(/[^A-Za-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .toUpperCase();
+}
+
+export function autoGeneratePolicyIds(profile: Partial<PolicyProfile>): {
+  profile_id: string;
+  course_id: string;
+  assignment_id: string;
+} {
+  const courseId =
+    idPart(
+      [
+        profile.academic_year,
+        profile.department_id || profile.department_name,
+        profile.course_name,
+      ]
+        .filter(Boolean)
+        .join("-")
+    ) || "COURSE";
+  const assignmentId =
+    idPart(profile.assignment_name || "ASSIGNMENT") || "ASSIGNMENT";
+  const profileId =
+    idPart(
+      [
+        profile.owner_teacher_id,
+        courseId,
+        profile.class_group || profile.class_label,
+        assignmentId,
+        profile.policy_version,
+      ]
+        .filter(Boolean)
+        .join("-")
+    ) || `${courseId}-${assignmentId}`;
+  return {
+    profile_id: profileId,
+    course_id: courseId,
+    assignment_id: assignmentId,
+  };
+}
+
 export function defaultPolicyProfile(): PolicyProfile {
   const rule = readTeacherRule();
   return {
     profile_id: "WRITING101-SHORT-ESSAY-001-0-1-5",
+    owner_teacher_id: "TEACHER-WRITING101",
+    owner_teacher_display_name: "Writing Teacher",
+    academic_year: "2026",
+    grade_year: "1",
+    department_name: "Humanities",
+    department_id: "HUM",
+    class_group: "A",
+    class_label: "Year 1 Class A",
     course_id: rule.course_id,
     course_name: "Academic Writing 101",
     subject_name: "Writing",
@@ -123,6 +201,11 @@ export function defaultPolicyProfile(): PolicyProfile {
         min_score,
       })
     ),
+    attendance_rule: {
+      total_classes: 15,
+      absence_threshold_ratio: 1 / 3,
+      action_when_exceeded: "REVIEW_REQUIRED",
+    },
   };
 }
 
@@ -137,6 +220,7 @@ export const defaultTeacherConsoleInput: TeacherConsoleInput = {
   },
   late_days: 2,
   manual_adjustment: 3,
+  absent_classes: 2,
   teacher_comment:
     "Teacher adjustment recognizes a strong revision completed during review.",
   reviewer_ref: "TEACHER-WRITING101",
@@ -144,14 +228,56 @@ export const defaultTeacherConsoleInput: TeacherConsoleInput = {
 
 export function validatePolicyProfile(profile: PolicyProfile): PolicyProfile {
   const value = clone(profile);
-  value.profile_id = requireText(value.profile_id, "profile_id");
-  value.course_id = requireText(value.course_id, "course_id");
+  value.owner_teacher_id = requireText(
+    value.owner_teacher_id || value.teacher_label,
+    "owner_teacher_id"
+  );
+  value.owner_teacher_display_name = requireText(
+    value.owner_teacher_display_name || value.teacher_label,
+    "owner_teacher_display_name"
+  );
+  value.academic_year = requireText(
+    value.academic_year || "unspecified",
+    "academic_year"
+  );
+  value.grade_year = requireText(
+    value.grade_year || "unspecified",
+    "grade_year"
+  );
+  value.department_name = requireText(
+    value.department_name || "unspecified",
+    "department_name"
+  );
+  value.department_id = requireText(
+    value.department_id || value.department_name,
+    "department_id"
+  );
+  value.class_group = requireText(
+    value.class_group || "unspecified",
+    "class_group"
+  );
+  value.class_label = requireText(
+    value.class_label || value.class_group,
+    "class_label"
+  );
   value.course_name = requireText(value.course_name, "course_name");
   value.subject_name = requireText(value.subject_name, "subject_name");
   value.teacher_label = requireText(value.teacher_label, "teacher_label");
-  value.assignment_id = requireText(value.assignment_id, "assignment_id");
   value.assignment_name = requireText(value.assignment_name, "assignment_name");
   value.policy_version = requireText(value.policy_version, "policy_version");
+  const generatedIds = autoGeneratePolicyIds(value);
+  value.profile_id = requireText(
+    value.profile_id || generatedIds.profile_id,
+    "profile_id"
+  );
+  value.course_id = requireText(
+    value.course_id || generatedIds.course_id,
+    "course_id"
+  );
+  value.assignment_id = requireText(
+    value.assignment_id || generatedIds.assignment_id,
+    "assignment_id"
+  );
   value.created_at = requireText(
     value.created_at || new Date().toISOString(),
     "created_at"
@@ -255,6 +381,34 @@ export function validatePolicyProfile(profile: PolicyProfile): PolicyProfile {
   if (!Number.isFinite(pointsPerDay) || pointsPerDay < 0) {
     throw new Error("late_penalty points_per_day must be 0 or greater.");
   }
+  value.attendance_rule = value.attendance_rule || {
+    total_classes: 0,
+    absence_threshold_ratio: 1 / 3,
+    action_when_exceeded: "REVIEW_REQUIRED",
+  };
+  value.attendance_rule.total_classes = requireFinite(
+    Number(value.attendance_rule.total_classes),
+    "attendance_rule.total_classes"
+  );
+  value.attendance_rule.absence_threshold_ratio = requireFinite(
+    Number(value.attendance_rule.absence_threshold_ratio),
+    "attendance_rule.absence_threshold_ratio"
+  );
+  if (value.attendance_rule.total_classes < 0)
+    throw new Error("total_classes must be 0 or greater.");
+  if (
+    value.attendance_rule.absence_threshold_ratio <= 0 ||
+    value.attendance_rule.absence_threshold_ratio > 1
+  )
+    throw new Error(
+      "absence_threshold_ratio must be greater than 0 and at most 1."
+    );
+  if (
+    !["REVIEW_REQUIRED", "EVALUATION_HOLD", "CREDIT_AT_RISK"].includes(
+      value.attendance_rule.action_when_exceeded
+    )
+  )
+    throw new Error("Unsupported attendance action.");
   return value;
 }
 
@@ -327,7 +481,18 @@ function validateInput(input: TeacherConsoleInput): PolicyProfile {
   requireText(input.reviewer_ref, "reviewer_ref");
   requireFinite(input.late_days, "late_days");
   requireFinite(input.manual_adjustment, "manual_adjustment");
+  const absentClasses = requireFinite(
+    input.absent_classes ?? 0,
+    "absent_classes"
+  );
   if (input.late_days < 0) throw new Error("late_days must be 0 or greater.");
+  if (absentClasses < 0)
+    throw new Error("absent_classes must be 0 or greater.");
+  if (
+    policy.attendance_rule.total_classes > 0 &&
+    absentClasses > policy.attendance_rule.total_classes
+  )
+    throw new Error("absent_classes cannot exceed total_classes.");
   for (const item of policy.grading_items) {
     const score = input.scores[item.item_id];
     if (!score) throw new Error(`Missing score for ${item.item_id}.`);
@@ -430,6 +595,7 @@ export function buildTeacherConsoleResult(
   input: TeacherConsoleInput
 ): TeacherConsoleResult {
   const policy = validateInput(input);
+  const absentClasses = Number(input.absent_classes ?? 0);
   const rule = policyProfileToRule(policy);
   const studentId = requireText(input.student_ref, "student_ref");
   const generatedAt = new Date().toISOString();
@@ -498,12 +664,29 @@ export function buildTeacherConsoleResult(
     linked_receipt_digest: receipt.receipt_digest,
   });
   const verification = verifyGradeReceiptV015(receipt, rule, sidecar);
+  const attendance = {
+    total_classes: policy.attendance_rule.total_classes,
+    absent_classes: absentClasses,
+    absence_threshold_ratio: policy.attendance_rule.absence_threshold_ratio,
+    threshold_exceeded:
+      policy.attendance_rule.total_classes > 0 &&
+      absentClasses / policy.attendance_rule.total_classes >
+        policy.attendance_rule.absence_threshold_ratio,
+    action_when_exceeded: policy.attendance_rule.action_when_exceeded,
+    teacher_review_required: false,
+    message: "",
+  };
+  attendance.teacher_review_required = attendance.threshold_exceeded;
+  attendance.message = attendance.threshold_exceeded
+    ? "欠席条件により先生確認が必要です。"
+    : "欠席条件のしきい値以内です。";
   return {
     policy,
     rule,
     receipt,
     sidecar,
     verification,
+    attendance,
     student_summary: buildStudentSummaryV018(receipt, rule, sidecar, policy),
     summary: {
       base_score: receipt.rule_trace.base_score,

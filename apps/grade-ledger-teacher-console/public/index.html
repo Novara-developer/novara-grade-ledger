@@ -11,138 +11,385 @@
     <main class="shell">
       <header class="hero">
         <div>
-          <p class="eyebrow">NOVARA GRADE LEDGER / v0.1.8</p>
+          <p class="eyebrow">NOVARA GRADE LEDGER / v0.1.9</p>
           <h1 data-i18n="title">Teacher Console</h1>
-          <p class="lede" data-i18n="lede">
-            採点方針、学生Receipt、保存記録を管理するローカル専用コンソール。
-          </p>
+          <p class="lede" data-i18n="lede"></p>
         </div>
         <div class="hero-tools">
           <label class="language-label"
-            ><span data-i18n="language">言語</span>
-            <select id="language-select">
+            ><span data-i18n="language">言語</span
+            ><select id="language-select">
               <option value="ja">日本語</option>
               <option value="en">English</option>
               <option value="zh-TW">繁體中文</option>
-            </select>
-          </label>
+            </select></label
+          >
           <div class="local-badge"><span></span>127.0.0.1 ONLY</div>
         </div>
       </header>
 
-      <section class="notice" data-i18n="localNotice">
-        ローカル専用です。外部API、クラウド、外部データベースには接続しません。
-      </section>
-      <section class="notice policy-notice" data-i18n="policyNotice">
-        Novaraは採点方針を定義しません。先生が方針を定義し、Novaraはその適用を記録・検証します。
+      <section id="auth-panel" class="panel auth-panel">
+        <div class="panel-heading">
+          <div>
+            <span class="step">00</span>
+            <h2 id="auth-title" data-i18n="loginTitle"></h2>
+          </div>
+        </div>
+        <p id="auth-help" data-i18n="loginHelp"></p>
+        <form id="login-form" class="auth-form">
+          <label
+            ><span data-i18n="teacherId"></span
+            ><input name="teacher_id" autocomplete="username" required
+          /></label>
+          <label
+            ><span data-i18n="password"></span
+            ><input
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+          /></label>
+          <button
+            class="button primary"
+            type="submit"
+            data-i18n="login"
+          ></button>
+        </form>
+        <form id="setup-form" class="auth-form" hidden>
+          <div class="field-grid policy-grid">
+            <label
+              ><span data-i18n="teacherId"></span
+              ><input name="teacher_id" autocomplete="username" required
+            /></label>
+            <label
+              ><span data-i18n="displayName"></span
+              ><input name="display_name" required
+            /></label>
+            <label
+              ><span data-i18n="departmentId"></span
+              ><input name="department_id" required
+            /></label>
+            <label
+              ><span data-i18n="departmentName"></span
+              ><input name="department_name" required
+            /></label>
+            <label
+              ><span data-i18n="password"></span
+              ><input
+                name="password"
+                type="password"
+                minlength="10"
+                autocomplete="new-password"
+                required
+            /></label>
+          </div>
+          <button
+            class="button primary"
+            type="submit"
+            data-i18n="setupAdmin"
+          ></button>
+        </form>
+        <p id="auth-error" class="error" role="alert"></p>
       </section>
 
-      <section class="panel policy-panel">
+      <section id="account-bar" class="panel account-bar requires-auth">
+        <div>
+          <strong id="session-teacher"></strong>
+          <span id="session-department"></span>
+        </div>
+        <div class="account-actions">
+          <button
+            id="change-password-open"
+            type="button"
+            class="button secondary"
+            data-i18n="changePassword"
+          ></button>
+          <button
+            id="logout"
+            type="button"
+            class="button secondary"
+            data-i18n="logout"
+          ></button>
+        </div>
+      </section>
+
+      <section
+        id="password-panel"
+        class="panel account-panel requires-auth"
+        hidden
+      >
+        <h2 data-i18n="changePassword"></h2>
+        <p id="password-help"></p>
+        <form id="password-form" class="auth-form">
+          <label
+            ><span data-i18n="currentPassword"></span
+            ><input name="current_password" type="password" required
+          /></label>
+          <label
+            ><span data-i18n="newPassword"></span
+            ><input name="new_password" type="password" minlength="10" required
+          /></label>
+          <button
+            class="button primary"
+            type="submit"
+            data-i18n="savePassword"
+          ></button>
+        </form>
+        <p id="password-error" class="error" role="alert"></p>
+      </section>
+
+      <details id="admin-panel" class="panel admin-panel requires-auth" hidden>
+        <summary data-i18n="teacherAccounts"></summary>
+        <form id="teacher-form" class="field-grid policy-grid">
+          <label
+            ><span data-i18n="teacherId"></span
+            ><input name="teacher_id" required
+          /></label>
+          <label
+            ><span data-i18n="displayName"></span
+            ><input name="display_name" required
+          /></label>
+          <label
+            ><span data-i18n="departmentId"></span
+            ><input name="department_id" required
+          /></label>
+          <label
+            ><span data-i18n="departmentName"></span
+            ><input name="department_name" required
+          /></label>
+          <label
+            ><span data-i18n="role"></span
+            ><select name="role">
+              <option value="teacher" data-i18n="teacherRole"></option>
+              <option value="admin" data-i18n="adminRole"></option></select
+          ></label>
+          <label
+            ><span data-i18n="temporaryPassword"></span
+            ><input name="password" type="password" minlength="10" required
+          /></label>
+          <button
+            class="button primary compact"
+            type="submit"
+            data-i18n="createTeacher"
+          ></button>
+        </form>
+        <p id="teacher-error" class="error" role="alert"></p>
+        <div id="teacher-list" class="teacher-list"></div>
+      </details>
+
+      <section class="notice requires-auth" data-i18n="localNotice"></section>
+      <section
+        class="notice policy-notice requires-auth"
+        data-i18n="policyNotice"
+      ></section>
+
+      <section class="panel policy-panel requires-auth">
         <div class="panel-heading">
           <div>
             <span class="step">01</span>
-            <h2 data-i18n="policyTitle">採点方針プロファイル</h2>
+            <h2 data-i18n="policyTitle"></h2>
           </div>
         </div>
         <div class="policy-picker">
           <label
-            ><span data-i18n="savedPolicies">保存済み方針</span
+            ><span data-i18n="savedPolicies"></span
             ><select id="policy-select">
-              <option value="" data-i18n="newPolicy">新しい方針を定義</option>
-            </select></label
-          >
+              <option value="" data-i18n="newPolicy"></option></select
+          ></label>
           <button
             id="new-policy"
             type="button"
             class="button secondary"
             data-i18n="newPolicy"
-          >
-            新しい方針を定義
-          </button>
+          ></button>
         </div>
         <form id="policy-form">
-          <div class="field-grid policy-grid">
-            <label>Profile ID<input name="profile_id" required /></label
-            ><label>Course ID<input name="course_id" required /></label>
+          <div class="workflow-grid">
             <label
-              ><span data-i18n="courseName">コース名</span
-              ><input name="course_name" required /></label
-            ><label
-              ><span data-i18n="subjectName">科目名</span
+              ><span data-i18n="academicYear"></span
+              ><input name="academic_year" required
+            /></label>
+            <label
+              ><span data-i18n="gradeYear"></span
+              ><input name="grade_year" required
+            /></label>
+            <label
+              ><span data-i18n="departmentName"></span
+              ><input name="department_name" required
+            /></label>
+            <label
+              ><span data-i18n="departmentId"></span
+              ><input name="department_id" required
+            /></label>
+            <label
+              ><span data-i18n="classGroup"></span
+              ><input name="class_group" required
+            /></label>
+            <label
+              ><span data-i18n="classLabel"></span
+              ><input name="class_label" required
+            /></label>
+            <label
+              ><span data-i18n="courseName"></span
+              ><input name="course_name" required
+            /></label>
+            <label
+              ><span data-i18n="subjectName"></span
               ><input name="subject_name" required
             /></label>
             <label
-              ><span data-i18n="teacherLabel">先生表示名</span
-              ><input name="teacher_label" required /></label
-            ><label>Assignment ID<input name="assignment_id" required /></label>
+              ><span data-i18n="assignmentName"></span
+              ><input name="assignment_name" required
+            /></label>
             <label
-              ><span data-i18n="assignmentName">課題名</span
-              ><input name="assignment_name" required /></label
-            ><label
-              ><span data-i18n="policyVersion">方針バージョン</span
-              ><input name="policy_version" required
+              ><span data-i18n="teacherLabel"></span
+              ><input name="teacher_label" required
             /></label>
           </div>
+          <details class="advanced">
+            <summary data-i18n="advanced"></summary>
+            <div class="field-grid policy-grid">
+              <label>Profile ID<input name="profile_id" /></label
+              ><label>Course ID<input name="course_id" /></label
+              ><label>Assignment ID<input name="assignment_id" /></label
+              ><label
+                ><span data-i18n="policyVersion"></span
+                ><input name="policy_version" required
+              /></label>
+            </div>
+            <p class="field-help" data-i18n="autoIdHelp"></p>
+          </details>
+
           <div class="section-row">
-            <div class="section-label" data-i18n="gradingItems">採点項目</div>
-            <button
-              id="add-item"
-              type="button"
-              class="button secondary"
-              data-i18n="addItem"
-            >
-              項目を追加
-            </button>
+            <div class="section-label" data-i18n="gradingItems"></div>
+            <div class="inline-controls">
+              <label
+                ><span data-i18n="scoreStep"></span
+                ><select id="score-step">
+                  <option value="1" data-i18n="stepOne"></option>
+                  <option value="0.5" data-i18n="stepHalf"></option>
+                  <option value="0.1" data-i18n="stepTenth"></option>
+                  <option
+                    value="any"
+                    data-i18n="stepAny"
+                  ></option></select></label
+              ><button
+                id="add-item"
+                type="button"
+                class="button secondary"
+                data-i18n="addItem"
+              ></button>
+            </div>
+          </div>
+          <div class="policy-item-header">
+            <span>ID</span><span data-i18n="criterion"></span
+            ><span data-i18n="pointsPossible"></span
+            ><span data-i18n="weight"></span><span></span>
           </div>
           <div id="policy-items"></div>
-          <div class="section-label" data-i18n="operations">運用ルール</div>
+
+          <div class="section-label" data-i18n="operations"></div>
           <div class="rule-editor">
             <label
-              ><span data-i18n="latePoints">遅延1日あたり減点</span
+              ><span data-i18n="latePoints"></span
               ><input
                 name="late_points"
                 type="number"
                 min="0"
-                step="0.01"
+                step="1"
                 required /></label
             ><label
-              ><span data-i18n="lateReason">遅延ルールの理由</span
+              ><span data-i18n="lateReason"></span
               ><input name="late_reason" required /></label
             ><label
-              ><span data-i18n="manualReason">手動調整ルールの理由</span
+              ><span data-i18n="manualReason"></span
               ><input name="manual_reason" required
             /></label>
           </div>
-          <div class="section-label" data-i18n="thresholds">成績しきい値</div>
+
+          <div class="section-label" data-i18n="attendanceRules"></div>
+          <div class="attendance-grid">
+            <label
+              ><span data-i18n="totalClasses"></span
+              ><input
+                name="total_classes"
+                type="number"
+                min="0"
+                step="1"
+                required /></label
+            ><label
+              ><span data-i18n="absenceRatio"></span
+              ><input
+                name="absence_threshold_ratio"
+                type="number"
+                min="0.01"
+                max="1"
+                step="0.01"
+                required /></label
+            ><label
+              ><span data-i18n="absenceAction"></span
+              ><select name="action_when_exceeded">
+                <option
+                  value="REVIEW_REQUIRED"
+                  data-i18n="reviewRequired"
+                ></option>
+                <option
+                  value="EVALUATION_HOLD"
+                  data-i18n="evaluationHold"
+                ></option>
+                <option
+                  value="CREDIT_AT_RISK"
+                  data-i18n="creditAtRisk"
+                ></option></select
+            ></label>
+          </div>
+          <p class="field-help" data-i18n="attendanceSafety"></p>
+
+          <div class="section-label" data-i18n="thresholds"></div>
           <div id="threshold-fields" class="threshold-grid"></div>
           <p id="policy-error" class="error" role="alert"></p>
-          <button class="button primary" type="submit" data-i18n="savePolicy">
-            方針を保存
-          </button>
+          <button
+            class="button primary"
+            type="submit"
+            data-i18n="savePolicy"
+          ></button>
+          <button
+            id="use-policy"
+            class="button secondary use-policy"
+            type="button"
+            disabled
+            data-i18n="usePolicy"
+          ></button>
         </form>
       </section>
 
-      <form id="grade-form" class="workspace">
+      <form id="grade-form" class="workspace inactive requires-auth">
         <section class="panel input-panel">
           <div class="panel-heading">
             <div>
               <span class="step">02</span>
-              <h2 data-i18n="studentScores">学生の得点入力</h2>
+              <h2 data-i18n="studentScores"></h2>
             </div>
           </div>
           <div
             id="active-policy"
             class="active-policy"
             data-i18n="selectPolicyFirst"
-          >
-            先に採点方針を選択または保存してください。
-          </div>
+          ></div>
           <div class="field-grid identity-grid">
             <label
-              ><span data-i18n="studentRef">学生参照ID</span
+              ><span data-i18n="studentRef"></span
               ><input name="student_ref" required /></label
             ><label
-              ><span data-i18n="lateDays">遅延日数</span
+              ><span data-i18n="absentClasses"></span
+              ><input
+                name="absent_classes"
+                type="number"
+                min="0"
+                step="1"
+                required /></label
+            ><label
+              ><span data-i18n="lateDays"></span
               ><input
                 name="late_days"
                 type="number"
@@ -150,27 +397,24 @@
                 step="1"
                 required /></label
             ><label
-              ><span data-i18n="manualAdjustment">手動調整</span
-              ><input
-                name="manual_adjustment"
-                type="number"
-                step="0.01"
-                required
+              ><span data-i18n="manualAdjustment"></span
+              ><input name="manual_adjustment" type="number" step="1" required
             /></label>
           </div>
-          <div class="section-label" data-i18n="scoreItems">得点項目</div>
+          <div id="attendance-status" class="attendance-status"></div>
+          <div class="section-label" data-i18n="scoreItems"></div>
           <div class="score-header">
-            <span data-i18n="criterion">項目</span
-            ><span data-i18n="rawScore">得点</span
-            ><span data-i18n="maxScore">満点</span>
+            <span data-i18n="criterion"></span
+            ><span data-i18n="pointsPossible"></span
+            ><span data-i18n="studentScore"></span>
           </div>
           <div id="score-fields"></div>
           <div class="field-grid two-grid">
             <label
-              ><span data-i18n="reviewerRef">確認者参照</span
+              ><span data-i18n="reviewerRef"></span
               ><input name="reviewer_ref" required /></label
             ><label
-              ><span data-i18n="teacherComment">先生コメント</span
+              ><span data-i18n="teacherComment"></span
               ><textarea name="teacher_comment" rows="3" required></textarea>
             </label>
           </div>
@@ -179,127 +423,141 @@
             class="button primary"
             type="submit"
             data-i18n="generateReceipt"
-          >
-            Receiptを生成
-          </button>
+          ></button>
         </section>
 
         <section class="panel result-panel">
           <div class="panel-heading">
             <div>
               <span class="step">03</span>
-              <h2 data-i18n="resultTitle">計算・検証結果</h2>
+              <h2 data-i18n="resultTitle"></h2>
             </div>
             <div
               id="verdict"
-              class="verdict unverifiable"
-              data-result="UNVERIFIABLE"
-            >
-              確認不能
-            </div>
+              class="verdict pending"
+              data-result="PENDING"
+            ></div>
           </div>
           <div class="metric-grid">
             <article>
-              <span data-i18n="baseScore">基礎点</span
+              <span data-i18n="baseScore"></span
               ><strong id="base-score">--</strong>
             </article>
             <article>
-              <span data-i18n="latePenalty">遅延減点</span
+              <span data-i18n="latePenalty"></span
               ><strong id="late-penalty">--</strong>
             </article>
             <article>
-              <span data-i18n="manualAdjustment">手動調整</span
+              <span data-i18n="manualAdjustment"></span
               ><strong id="manual-adjustment">--</strong>
             </article>
             <article class="total">
-              <span data-i18n="finalTotal">最終得点</span
+              <span data-i18n="finalTotal"></span
               ><strong id="final-total">--</strong>
             </article>
             <article>
-              <span data-i18n="letterGrade">評価</span
+              <span data-i18n="letterGrade"></span
               ><strong id="letter-grade">--</strong>
             </article>
             <article>
-              <span data-i18n="teacherReview">先生確認</span
+              <span data-i18n="teacherReview"></span
               ><strong id="review-status">--</strong>
             </article>
           </div>
           <p id="verification-annotation" class="annotation"></p>
-          <div id="fail-codes" class="fail-codes"><code>NONE</code></div>
-          <div class="result-actions">
+          <div id="fail-codes" class="fail-codes"></div>
+          <div class="artifact-grid">
             <button
-              id="save-record"
               type="button"
-              class="button primary compact"
-              disabled
-              data-i18n="saveRecord"
-            >
-              記録を保存</button
-            ><button
-              type="button"
-              class="button secondary"
+              class="artifact-action"
               data-download="receipt"
               disabled
             >
-              receipt.json</button
-            ><button
+              <strong data-artifact-label="receipt"></strong
+              ><small>receipt.json</small
+              ><span data-i18n="receiptExplain"></span>
+            </button>
+            <button
               type="button"
-              class="button secondary"
+              class="artifact-action"
               data-download="review"
               disabled
             >
-              human_review_note.json</button
-            ><button
+              <strong data-artifact-label="review"></strong
+              ><small>human_review_note.json</small
+              ><span data-i18n="reviewExplain"></span>
+            </button>
+            <button
               type="button"
-              class="button secondary"
+              class="artifact-action"
               data-download="summary"
               disabled
             >
-              student_summary.txt
+              <strong data-artifact-label="summary"></strong
+              ><small>student_summary.txt</small
+              ><span data-i18n="summaryExplain"></span>
             </button>
           </div>
+          <button
+            id="save-record"
+            type="button"
+            class="button primary"
+            disabled
+            data-i18n="saveRecord"
+          ></button>
           <p id="save-status" class="status-line"></p>
           <div class="disclaimer">
-            <strong data-i18n="notCertificate"
-              >これは計算記録であり、証明書ではありません。</strong
-            ><span data-i18n="noGuarantee"
-              >Novaraは成績の正しさ、公平性、法的適合性を保証しません。</span
-            >
+            <strong data-i18n="notCertificate"></strong
+            ><span data-i18n="noGuarantee"></span>
           </div>
         </section>
       </form>
 
-      <section class="panel records-panel">
+      <section class="panel records-panel requires-auth">
         <div class="panel-heading">
           <div>
             <span class="step">04</span>
-            <h2 data-i18n="savedRecords">保存済み記録</h2>
+            <h2 data-i18n="savedRecords"></h2>
           </div>
           <a
             class="button secondary link-button"
             href="/api/records/export"
             data-i18n="exportIndex"
-            >全記録インデックスを出力</a
-          >
+          ></a>
         </div>
         <form id="search-form" class="search-grid">
-          <label
-            ><span data-i18n="search">検索</span><input name="query" /></label
-          ><label>Course ID<input name="course_id" /></label
+          <label><span data-i18n="search"></span><input name="query" /></label
           ><label
-            ><span data-i18n="subjectName">科目名</span
+            ><span data-i18n="academicYear"></span
+            ><input name="academic_year" /></label
+          ><label
+            ><span data-i18n="gradeYear"></span
+            ><input name="grade_year" /></label
+          ><label
+            ><span data-i18n="departmentName"></span
+            ><input name="department_name" /></label
+          ><label
+            ><span data-i18n="classGroup"></span
+            ><input name="class_group" /></label
+          ><label
+            ><span data-i18n="courseName"></span
+            ><input name="course_name" /></label
+          ><label
+            ><span data-i18n="subjectName"></span
             ><input name="subject_name" /></label
-          ><label>Assignment ID<input name="assignment_id" /></label
           ><label
-            ><span data-i18n="studentRef">学生参照ID</span
+            ><span data-i18n="assignmentName"></span
+            ><input name="assignment_name" /></label
+          ><label
+            ><span data-i18n="studentRef"></span
             ><input name="student_ref" /></label
           ><label
-            ><span data-i18n="letterGrade">評価</span
+            ><span data-i18n="letterGrade"></span
             ><input name="computed_letter_grade" /></label
           ><label
-            ><span data-i18n="resultFilter">検証結果</span
+            ><span data-i18n="resultFilter"></span
             ><select name="result">
-              <option value="" data-i18n="all">すべて</option>
+              <option value="" data-i18n="all"></option>
               <option value="MATCH" data-result-option="MATCH"></option>
               <option value="MISMATCH" data-result-option="MISMATCH"></option>
               <option
@@ -310,22 +568,39 @@
             class="button primary compact"
             type="submit"
             data-i18n="searchRecords"
-          >
-            記録を検索
-          </button>
+          ></button>
         </form>
+        <details class="advanced search-advanced">
+          <summary data-i18n="advancedSearch"></summary>
+          <div class="field-grid policy-grid">
+            <label
+              ><span data-i18n="teacherId"></span
+              ><input name="teacher_id" form="search-form" /></label
+            ><label
+              ><span data-i18n="classLabel"></span
+              ><input name="class_label" form="search-form" /></label
+            ><label
+              >Department ID<input
+                name="department_id"
+                form="search-form" /></label
+            ><label
+              >Course ID<input name="course_id" form="search-form" /></label
+            ><label
+              >Assignment ID<input name="assignment_id" form="search-form"
+            /></label>
+          </div>
+        </details>
         <div class="records-layout">
           <div id="record-list" class="record-list"></div>
           <article id="record-detail" class="record-detail">
-            <p data-i18n="selectRecord">記録を選択すると詳細を表示します。</p>
+            <p data-i18n="selectRecord"></p>
           </article>
         </div>
       </section>
 
-      <details class="panel technical-panel">
-        <summary data-i18n="technicalArtifacts">
-          技術アーティファクトと改ざんテスト
-        </summary>
+      <details class="panel technical-panel requires-auth">
+        <summary data-i18n="developerVerification"></summary>
+        <p data-i18n="developerVerificationHelp"></p>
         <div class="result-actions">
           <button
             id="tamper-receipt"

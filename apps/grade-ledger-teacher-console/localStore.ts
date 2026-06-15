@@ -16,11 +16,23 @@ import {
   verifyTeacherConsoleArtifacts,
 } from "./gradeConsole";
 
-export const STORE_ROOT = join(process.cwd(), "out", "teacher-console-store");
+export const STORE_ROOT =
+  process.env.NOVARA_TEACHER_CONSOLE_STORE_ROOT ||
+  join(process.cwd(), "out", "teacher-console-store");
 export type VerificationResult = "MATCH" | "MISMATCH" | "UNVERIFIABLE";
 export type StudentRecord = {
   record_id: string;
   created_at: string;
+  teacher_id: string;
+  teacher_display_name: string;
+  created_by_teacher_id: string;
+  last_modified_by_teacher_id: string;
+  academic_year: string;
+  grade_year: string;
+  department_name: string;
+  department_id: string;
+  class_group: string;
+  class_label: string;
   course_id: string;
   course_name: string;
   subject_name: string;
@@ -32,10 +44,12 @@ export type StudentRecord = {
   verification_label: string;
   computed_total: string;
   computed_letter_grade: string;
+  attendance?: TeacherConsoleResult["attendance"];
   artifact_paths: {
     receipt_path: string;
     human_review_note_path: string;
     student_summary_path: string;
+    local_metadata_path?: string;
   };
 };
 
@@ -101,6 +115,16 @@ export function listPolicies(root = STORE_ROOT): PolicyProfile[] {
     );
 }
 
+export function policiesVisibleTo(
+  policies: PolicyProfile[],
+  teacherId: string,
+  role: "teacher" | "admin"
+): PolicyProfile[] {
+  return role === "admin"
+    ? policies
+    : policies.filter(policy => policy.owner_teacher_id === teacherId);
+}
+
 export function getPolicy(id: string, root = STORE_ROOT): PolicyProfile | null {
   ensureStore(root);
   try {
@@ -122,12 +146,23 @@ export function searchRecords(
   filters: Record<string, string | undefined>
 ): StudentRecord[] {
   const query = (filters.query || "").trim().toLowerCase();
-  const exact = (value: string, filter?: string) =>
-    !filter || value.toLowerCase() === filter.trim().toLowerCase();
+  const exact = (value: string | undefined, filter?: string) =>
+    !filter || (value || "").toLowerCase() === filter.trim().toLowerCase();
+  const includes = (value: string | undefined, filter?: string) =>
+    !filter ||
+    (value || "").toLowerCase().includes(filter.trim().toLowerCase());
   return records
     .filter(record => {
       const haystack = [
         record.student_ref,
+        record.teacher_id,
+        record.teacher_display_name,
+        record.academic_year,
+        record.grade_year,
+        record.department_name,
+        record.department_id,
+        record.class_group,
+        record.class_label,
         record.course_id,
         record.course_name,
         record.subject_name,
@@ -140,15 +175,25 @@ export function searchRecords(
         .toLowerCase();
       return (
         (!query || haystack.includes(query)) &&
+        exact(record.teacher_id, filters.teacher_id) &&
+        exact(record.academic_year, filters.academic_year) &&
+        exact(record.grade_year, filters.grade_year) &&
+        (includes(record.department_name, filters.department_name) ||
+          exact(record.department_id, filters.department_name)) &&
+        exact(record.department_id, filters.department_id) &&
+        exact(record.class_group, filters.class_group) &&
+        includes(record.class_label, filters.class_label) &&
         exact(record.course_id, filters.course_id) &&
-        (!filters.subject_name ||
-          record.subject_name
-            .toLowerCase()
-            .includes(filters.subject_name.trim().toLowerCase())) &&
+        includes(record.course_name, filters.course_name) &&
+        includes(record.subject_name, filters.subject_name) &&
         exact(record.assignment_id, filters.assignment_id) &&
+        includes(record.assignment_name, filters.assignment_name) &&
         exact(record.student_ref, filters.student_ref) &&
         exact(record.computed_letter_grade, filters.computed_letter_grade) &&
-        exact(record.verification_result, filters.result)
+        exact(
+          record.verification_result,
+          filters.verification_result || filters.result
+        )
       );
     })
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
@@ -157,7 +202,8 @@ export function searchRecords(
 export function saveRecord(
   result: TeacherConsoleResult,
   verificationLabel: string,
-  root = STORE_ROOT
+  root = STORE_ROOT,
+  actor?: { teacher_id: string; display_name: string }
 ): StudentRecord {
   ensureStore(root);
   const verification = verifyTeacherConsoleArtifacts(
@@ -176,12 +222,39 @@ export function saveRecord(
   const receiptPath = join(recordDir, "receipt.json");
   const reviewPath = join(recordDir, "human_review_note.json");
   const summaryPath = join(recordDir, "student_summary.txt");
+  const metadataPath = join(recordDir, "local_metadata.json");
   writeJson(receiptPath, result.receipt satisfies GradeReceiptV015);
   writeJson(reviewPath, result.sidecar satisfies HumanReviewSidecarV015);
   writeFileSync(summaryPath, result.student_summary, "utf8");
+  writeJson(metadataPath, {
+    schema_version: "0.1.9-local-metadata",
+    policy_profile_id: result.policy.profile_id,
+    academic_year: result.policy.academic_year,
+    grade_year: result.policy.grade_year,
+    department_name: result.policy.department_name,
+    department_id: result.policy.department_id,
+    class_group: result.policy.class_group,
+    class_label: result.policy.class_label,
+    teacher_id: actor?.teacher_id || result.policy.owner_teacher_id,
+    teacher_display_name:
+      actor?.display_name || result.policy.owner_teacher_display_name,
+    attendance: result.attendance,
+  });
   const record: StudentRecord = {
     record_id: recordId,
     created_at: createdAt,
+    teacher_id: actor?.teacher_id || result.policy.owner_teacher_id,
+    teacher_display_name:
+      actor?.display_name || result.policy.owner_teacher_display_name,
+    created_by_teacher_id: actor?.teacher_id || result.policy.owner_teacher_id,
+    last_modified_by_teacher_id:
+      actor?.teacher_id || result.policy.owner_teacher_id,
+    academic_year: result.policy.academic_year,
+    grade_year: result.policy.grade_year,
+    department_name: result.policy.department_name,
+    department_id: result.policy.department_id,
+    class_group: result.policy.class_group,
+    class_label: result.policy.class_label,
     course_id: result.policy.course_id,
     course_name: result.policy.course_name,
     subject_name: result.policy.subject_name,
@@ -193,6 +266,7 @@ export function saveRecord(
     verification_label: verificationLabel,
     computed_total: result.receipt.computed_total,
     computed_letter_grade: result.receipt.computed_letter_grade,
+    attendance: result.attendance,
     artifact_paths: {
       receipt_path: join("records", recordId, "receipt.json"),
       human_review_note_path: join(
@@ -201,6 +275,7 @@ export function saveRecord(
         "human_review_note.json"
       ),
       student_summary_path: join("records", recordId, "student_summary.txt"),
+      local_metadata_path: join("records", recordId, "local_metadata.json"),
     },
   };
   const index = readRecordIndex(root).filter(
@@ -209,6 +284,16 @@ export function saveRecord(
   index.push(record);
   writeJson(dirs(root).index, index);
   return record;
+}
+
+export function recordsVisibleTo(
+  records: StudentRecord[],
+  teacherId: string,
+  role: "teacher" | "admin"
+): StudentRecord[] {
+  return role === "admin"
+    ? records
+    : records.filter(record => record.teacher_id === teacherId);
 }
 
 export function getRecord(id: string, root = STORE_ROOT): StudentRecord | null {
@@ -227,6 +312,7 @@ export function artifactPath(
     receipt: "receipt.json",
     review: "human_review_note.json",
     summary: "student_summary.txt",
+    metadata: "local_metadata.json",
   };
   const name = names[kind];
   if (!name) throw new Error("Unknown artifact.");
