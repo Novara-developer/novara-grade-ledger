@@ -26,6 +26,7 @@
     "demo:grade:v0.1.5": "node --import tsx scripts/generate-grade-ledger-v0-1-5-demo.ts",
     "verify:grade:v0.1.5": "node --import tsx scripts/verify-grade-ledger-v0-1-5.ts",
     "test:grade:v0.1.5": "node --import tsx scripts/test-grade-ledger-v0-1-5-demo.ts",
+    "console:grade:v0.1.5": "node --import tsx apps/grade-ledger-teacher-console/server.ts",
     "test:teacher-starter-kit": "tsx scripts/test-teacher-starter-kit.ts",
     "test:teacher-rules:v0.1.5": "tsx scripts/test-teacher-rules-v0-1-5.ts",
     "test:teacher-rules-runner:v0.1.5": "tsx scripts/test-teacher-rules-runner-v0-1-5.ts",
