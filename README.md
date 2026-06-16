@@ -206,6 +206,42 @@ out/teacher-console-store/index.json
 No external API, cloud storage, external database, analytics, telemetry, or
 non-loopback service is used.
 
+## v0.2.1 Teacher Demo Script
+
+v0.2.1 adds a teacher-demo mode for showing the Gradebook Ledger as a local
+teaching-support layer with ready-to-use class data, student progress, Receipt
+generation, and local teacher feedback capture.
+
+TRONClassは点数を見る場所。
+Novaraは点数の理由と現在地を確認する場所です。
+
+Run the local console:
+
+```bash
+npm run console:grade:demo
+```
+
+Open `http://127.0.0.1:4175`, then:
+
+1. Start console.
+2. Login.
+3. Click **Create demo class** / **デモ用クラスを作成**.
+4. Show the class summary cards.
+5. Click a student row.
+6. Show current score and the required-score helper.
+7. Generate Receipt.
+8. Explain the TRONClass difference.
+9. Ask for teacher feedback.
+
+Teacher feedback is stored locally as JSON under:
+
+```text
+out/teacher-console-store/feedback/
+```
+
+NovaraはTRONClassを置き換えるものではありません。TRONClassやExcelの
+点数を、先生と学生が説明・確認しやすい形にする補助レイヤーです。
+
 ## Verify One Receipt
 
 ```bash

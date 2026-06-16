@@ -39,6 +39,12 @@ import {
   searchGradebooks,
   type Gradebook,
 } from "./gradebookStore";
+import { buildDemoGradebook, buildDemoPolicy } from "./demoGradebook";
+import {
+  feedbackVisibleTo,
+  listTeacherFeedback,
+  saveTeacherFeedback,
+} from "./feedbackStore";
 import {
   authenticateTeacher,
   changeTeacherPassword,
@@ -368,6 +374,27 @@ app.get("/api/gradebooks", (request, response) => {
   response.json({ gradebooks: searchGradebooks(visible, filters) });
 });
 
+app.post("/api/gradebooks/demo", (request, response) => {
+  const teacher = requireTeacher(request, response);
+  if (!teacher) return;
+  try {
+    const policy = savePolicy(buildDemoPolicy(teacher));
+    const demoGradebook = buildDemoGradebook(teacher);
+    const existing = getGradebook(demoGradebook.profile.gradebook_id);
+    const gradebook =
+      existing &&
+      canAccessGradebook(existing.profile, teacher.teacher_id, teacher.role)
+        ? existing
+        : saveGradebook(demoGradebook);
+    response.status(201).json({ policy, gradebook });
+  } catch (error) {
+    response.status(400).json({
+      error:
+        error instanceof Error ? error.message : "Unable to create demo class.",
+    });
+  }
+});
+
 app.get("/api/gradebooks/:id", (request, response) => {
   const teacher = requireTeacher(request, response);
   if (!teacher) return;
@@ -683,6 +710,37 @@ app.get("/api/records/:id/artifacts/:kind", (request, response) => {
   } catch (error) {
     response.status(400).json({
       error: error instanceof Error ? error.message : "Unknown artifact.",
+    });
+  }
+});
+
+app.get("/api/feedback", (request, response) => {
+  const teacher = requireTeacher(request, response);
+  if (!teacher) return;
+  response.json({
+    feedback: feedbackVisibleTo(
+      listTeacherFeedback(),
+      teacher.teacher_id,
+      teacher.role
+    ),
+  });
+});
+
+app.post("/api/feedback", (request, response) => {
+  const teacher = requireTeacher(request, response);
+  if (!teacher) return;
+  try {
+    const gradebookId = String(request.body?.gradebook_id || "");
+    const feedback = saveTeacherFeedback({
+      teacher_id: teacher.teacher_id,
+      teacher_display_name: teacher.display_name,
+      gradebook_id: gradebookId || undefined,
+      answers: request.body?.answers || {},
+    });
+    response.status(201).json({ feedback });
+  } catch (error) {
+    response.status(400).json({
+      error: error instanceof Error ? error.message : "Unable to save feedback.",
     });
   }
 });

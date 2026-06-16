@@ -122,8 +122,16 @@ const translations = {
     gradebookTitle: "クラス成績表 / Class Gradebook / 班級成績表",
     gradebookHelp:
       "クラス全体の出欠、参加、クイズ、試験、課題、調整を表で管理し、必要な学生だけReceiptを生成します。",
+    createDemoClass: "デモ用クラスを作成",
+    demoClassCreated: "デモ用クラスを読み込みました。",
     tronclassCopy:
-      "TRONClassは授業管理・教材・課題・点数表示のLMSです。NovaraはTRONClassを置き換えるものではありません。Novaraは、点数の理由、計算過程、欠席・遅延・手動調整の影響を、先生と学生が確認しやすい形で記録する補助レイヤーです。TRONClassは点数を見る場所。Novaraは点数の理由と現在地を確認する場所。",
+      "TRONClassは点数を見る場所。Novaraは点数の理由と現在地を確認する場所。NovaraはTRONClassを置き換えるものではありません。TRONClassやExcelの点数を、先生と学生が説明・確認しやすい形にする補助レイヤーです。",
+    tronclassTitle: "TRONClassとの差分",
+    tronclassLabel: "TRONClass",
+    novaraLabel: "Novara",
+    tronclassItems: "教材・課題・点数表示 / 点数を見る場所",
+    novaraItems:
+      "点数の理由 / 現在地 / 残り必要点 / 欠席・遅延・手動調整の影響 / Receiptによる計算経路の保存",
     savedGradebooks: "保存済み成績表",
     newGradebook: "新しい成績表",
     gradeComponents: "評価項目",
@@ -163,6 +171,24 @@ const translations = {
     attendanceRisk: "出欠リスク",
     linkedReceiptStatus: "Receipt状態",
     componentBreakdown: "評価項目内訳",
+    classSize: "学生数",
+    classCompletedWeight: "現在反映済み",
+    classRemainingWeight: "残り評価",
+    studentsAttendanceRisk: "欠席リスク",
+    studentsMissingComponents: "未入力あり",
+    receiptsGenerated: "Receipt生成済み",
+    impossibleRequiredScore: "100点超が必要",
+    alreadySatisfiedRequiredScore: "現時点で到達見込み",
+    teacherFeedbackTitle: "先生フィードバック",
+    feedbackExplainGrades: "学生への成績説明に役立ちそうですか？",
+    feedbackStillAnnoying: "まだ面倒な点は何ですか？",
+    feedbackEasierThanExcel: "Excelより使いやすくなるには何が必要ですか？",
+    feedbackRealClassNeeded: "実際の授業で使うには何が必要ですか？",
+    feedbackTronclassDifference: "TRONClassとの差分は分かりやすいですか？",
+    saveFeedback: "フィードバックを保存",
+    feedbackSaved: "フィードバックをローカル保存しました。",
+    savedFeedback: "保存済みフィードバック",
+    noFeedback: "保存済みフィードバックはまだありません。",
     weightWarning: "重み合計が100ではありません。保存はできます。",
     gradebookSaved: "成績表をローカル保存しました。",
     scoreImportDone: "得点CSVを取り込みました。",
@@ -295,8 +321,16 @@ const translations = {
     gradebookTitle: "クラス成績表 / Class Gradebook / 班級成績表",
     gradebookHelp:
       "Manage attendance, participation, quizzes, exams, assignments, and adjustments for the whole class in a table, then generate Receipts only when needed.",
+    createDemoClass: "Create demo class",
+    demoClassCreated: "Demo class loaded.",
     tronclassCopy:
-      "TRONClassは授業管理・教材・課題・点数表示のLMSです。NovaraはTRONClassを置き換えるものではありません。Novaraは、点数の理由、計算過程、欠席・遅延・手動調整の影響を、先生と学生が確認しやすい形で記録する補助レイヤーです。TRONClassは点数を見る場所。Novaraは点数の理由と現在地を確認する場所。",
+      "TRONClassは点数を見る場所。Novaraは点数の理由と現在地を確認する場所。NovaraはTRONClassを置き換えるものではありません。TRONClassやExcelの点数を、先生と学生が説明・確認しやすい形にする補助レイヤーです。",
+    tronclassTitle: "TRONClassとの差分",
+    tronclassLabel: "TRONClass",
+    novaraLabel: "Novara",
+    tronclassItems: "教材・課題・点数表示 / 点数を見る場所",
+    novaraItems:
+      "点数の理由 / 現在地 / 残り必要点 / 欠席・遅延・手動調整の影響 / Receiptによる計算経路の保存",
     savedGradebooks: "Saved gradebooks",
     newGradebook: "New gradebook",
     gradeComponents: "Grade components",
@@ -337,6 +371,24 @@ const translations = {
     attendanceRisk: "Attendance risk",
     linkedReceiptStatus: "Linked Receipt status",
     componentBreakdown: "Component breakdown",
+    classSize: "Class size",
+    classCompletedWeight: "Completed weight",
+    classRemainingWeight: "Remaining weight",
+    studentsAttendanceRisk: "Attendance risk",
+    studentsMissingComponents: "Missing components",
+    receiptsGenerated: "Receipts generated",
+    impossibleRequiredScore: "Needs over 100",
+    alreadySatisfiedRequiredScore: "Already on track",
+    teacherFeedbackTitle: "先生フィードバック",
+    feedbackExplainGrades: "Would this help explain grades to students?",
+    feedbackStillAnnoying: "What is still annoying?",
+    feedbackEasierThanExcel: "What would make this easier than Excel?",
+    feedbackRealClassNeeded: "What would be needed to use this in a real class?",
+    feedbackTronclassDifference: "TRONClassとの差分は分かりやすいか？",
+    saveFeedback: "Save feedback",
+    feedbackSaved: "Feedback saved locally.",
+    savedFeedback: "Saved feedback",
+    noFeedback: "No feedback has been saved yet.",
     weightWarning: "Component weights do not total 100. You can still save.",
     gradebookSaved: "Gradebook saved locally.",
     scoreImportDone: "Score CSV imported.",
@@ -461,8 +513,16 @@ const translations = {
     gradebookTitle: "クラス成績表 / Class Gradebook / 班級成績表",
     gradebookHelp:
       "以表格管理全班出席、參與、測驗、考試、作業與調整，並在需要時為單一學生產生 Receipt。",
+    createDemoClass: "建立示範班級",
+    demoClassCreated: "示範班級已載入。",
     tronclassCopy:
-      "TRONClassは授業管理・教材・課題・点数表示のLMSです。NovaraはTRONClassを置き換えるものではありません。Novaraは、点数の理由、計算過程、欠席・遅延・手動調整の影響を、先生と学生が確認しやすい形で記録する補助レイヤーです。TRONClassは点数を見る場所。Novaraは点数の理由と現在地を確認する場所。",
+      "TRONClassは点数を見る場所。Novaraは点数の理由と現在地を確認する場所。NovaraはTRONClassを置き換えるものではありません。TRONClassやExcelの点数を、先生と学生が説明・確認しやすい形にする補助レイヤーです。",
+    tronclassTitle: "TRONClassとの差分",
+    tronclassLabel: "TRONClass",
+    novaraLabel: "Novara",
+    tronclassItems: "教材・課題・点数表示 / 点数を見る場所",
+    novaraItems:
+      "点数の理由 / 現在地 / 残り必要点 / 欠席・遅延・手動調整の影響 / Receiptによる計算経路の保存",
     savedGradebooks: "已保存成績表",
     newGradebook: "新增成績表",
     gradeComponents: "成績項目",
@@ -502,6 +562,24 @@ const translations = {
     attendanceRisk: "出席風險",
     linkedReceiptStatus: "Receipt 狀態",
     componentBreakdown: "評分項目明細",
+    classSize: "學生數",
+    classCompletedWeight: "目前已反映",
+    classRemainingWeight: "剩餘評量",
+    studentsAttendanceRisk: "缺席風險",
+    studentsMissingComponents: "有未輸入",
+    receiptsGenerated: "已產生 Receipt",
+    impossibleRequiredScore: "需要超過 100 分",
+    alreadySatisfiedRequiredScore: "目前預計可達成",
+    teacherFeedbackTitle: "先生フィードバック",
+    feedbackExplainGrades: "這有助於向學生說明成績嗎？",
+    feedbackStillAnnoying: "還有哪些地方麻煩？",
+    feedbackEasierThanExcel: "要比 Excel 更容易使用，還需要什麼？",
+    feedbackRealClassNeeded: "實際課堂使用還需要什麼？",
+    feedbackTronclassDifference: "TRONClassとの差分は分かりやすいか？",
+    saveFeedback: "保存回饋",
+    feedbackSaved: "回饋已保存在本機。",
+    savedFeedback: "已保存回饋",
+    noFeedback: "尚未保存回饋。",
     weightWarning: "權重合計不是100。仍可保存。",
     gradebookSaved: "成績表已保存在本機。",
     scoreImportDone: "分數 CSV 已匯入。",
@@ -1138,17 +1216,74 @@ function rowRemainingWeight(row) {
   return Math.max(0, 100 - Number(row.current_weight_completed || 0));
 }
 
+function formatRequiredScore(value) {
+  if (value === null) return "--";
+  if (value > 100) return t("impossibleRequiredScore");
+  if (value <= 0) return t("alreadySatisfiedRequiredScore");
+  return `${value.toFixed(2)}%`;
+}
+
+function rowHasAttendanceRisk(row) {
+  const total = Number(row.attendance?.total_classes || 0);
+  const absent = Number(row.attendance?.absent_classes || 0);
+  return (
+    total > 0 &&
+    activePolicy?.attendance_rule &&
+    absent / total > Number(activePolicy.attendance_rule.absence_threshold_ratio)
+  );
+}
+
+function renderGradebookSummaryCards(rows, components, roster) {
+  const node = document.querySelector("#gradebook-summary-cards");
+  if (!components.length || !roster.length) {
+    node.innerHTML = "";
+    return;
+  }
+  const componentById = new Map(
+    components.map(component => [component.component_id, component])
+  );
+  const submittedComponentIds = new Set(
+    rows.flatMap(row =>
+      (row.component_scores || [])
+        .filter(score => score.submitted)
+        .map(score => score.component_id)
+    )
+  );
+  const completedWeight = [...submittedComponentIds].reduce(
+    (total, componentId) =>
+      total + Number(componentById.get(componentId)?.weight || 0),
+    0
+  );
+  const cards = [
+    [t("classSize"), roster.length],
+    [t("classCompletedWeight"), `${completedWeight.toFixed(2)}%`],
+    [t("classRemainingWeight"), `${Math.max(0, 100 - completedWeight).toFixed(2)}%`],
+    [t("studentsAttendanceRisk"), rows.filter(rowHasAttendanceRisk).length],
+    [
+      t("studentsMissingComponents"),
+      rows.filter(row => remainingComponents(row).length).length,
+    ],
+    [
+      t("receiptsGenerated"),
+      rows.filter(row => row.verification_status === "receipt_generated")
+        .length,
+    ],
+  ];
+  node.innerHTML = cards
+    .map(
+      ([label, value]) =>
+        `<article><span>${esc(label)}</span><strong>${esc(value)}</strong></article>`
+    )
+    .join("");
+}
+
 function renderStudentProgress(row, entry) {
   const remaining = rowRemainingWeight(row);
   const requiredA = requiredAverage(row.current_score, remaining, 80);
   const requiredB = requiredAverage(row.current_score, remaining, 70);
   const total = Number(row.attendance?.total_classes || 0);
   const absent = Number(row.attendance?.absent_classes || 0);
-  const attendanceRisk =
-    total > 0 && activePolicy?.attendance_rule
-      ? absent / total >
-        Number(activePolicy.attendance_rule.absence_threshold_ratio)
-      : false;
+  const attendanceRisk = rowHasAttendanceRisk(row);
   const breakdown = componentsFromForm()
     .map(component => {
       const score = componentScore(row, component.component_id);
@@ -1160,7 +1295,7 @@ function renderStudentProgress(row, entry) {
     })
     .join("");
   document.querySelector("#student-progress").innerHTML =
-    `<h3>${esc(entry.student_display_name || entry.student_ref)}</h3><div class="progress-grid"><div><span>${esc(t("currentScore"))}</span><strong>${row.current_score.toFixed(2)}</strong></div><div><span>${esc(t("completedWeight"))}</span><strong>${row.current_weight_completed.toFixed(2)}%</strong></div><div><span>${esc(t("remainingWeight"))}</span><strong>${remaining.toFixed(2)}%</strong></div><div><span>${esc(t("linkedReceiptStatus"))}</span><strong>${esc(row.verification_status)}</strong></div><div><span>${esc(t("attendanceRisk"))}</span><strong>${attendanceRisk ? esc(t("attendanceExceeded")) : esc(t("attendanceWithin"))}</strong></div><div><span>${esc(t("requiredForA"))}</span><strong>${requiredA === null ? "--" : `${requiredA}%`}</strong></div><div><span>${esc(t("requiredForB"))}</span><strong>${requiredB === null ? "--" : `${requiredB}%`}</strong></div><div><span>${esc(t("remainingComponents"))}</span><strong>${esc(remainingComponents(row).join(", ") || "--")}</strong></div></div><h4>${esc(t("componentBreakdown"))}</h4><ul class="component-breakdown">${breakdown}</ul><button type="button" class="button primary compact progress-receipt">${esc(t("generateReceipt"))}</button><p class="field-help">${esc(t("requiredScoreDisclaimer"))}</p>`;
+    `<h3>${esc(entry.student_display_name || entry.student_ref)}</h3><div class="progress-grid"><div><span>${esc(t("currentScore"))}</span><strong>${row.current_score.toFixed(2)}</strong></div><div><span>${esc(t("completedWeight"))}</span><strong>${row.current_weight_completed.toFixed(2)}%</strong></div><div><span>${esc(t("remainingWeight"))}</span><strong>${remaining.toFixed(2)}%</strong></div><div><span>${esc(t("linkedReceiptStatus"))}</span><strong>${esc(row.verification_status)}</strong></div><div><span>${esc(t("attendanceRisk"))}</span><strong>${attendanceRisk ? esc(t("attendanceExceeded")) : esc(t("attendanceWithin"))}</strong><small>${esc(absent)} / ${esc(total)}</small></div><div><span>${esc(t("requiredForA"))}</span><strong>${esc(formatRequiredScore(requiredA))}</strong></div><div><span>${esc(t("requiredForB"))}</span><strong>${esc(formatRequiredScore(requiredB))}</strong></div><div><span>${esc(t("remainingComponents"))}</span><strong>${esc(remainingComponents(row).join(", ") || "--")}</strong></div></div><h4>${esc(t("componentBreakdown"))}</h4><ul class="component-breakdown">${breakdown}</ul><button type="button" class="button primary compact progress-receipt">${esc(t("generateReceipt"))}</button><p class="field-help">${esc(t("requiredScoreDisclaimer"))}</p>`;
   document
     .querySelector("#student-progress .progress-receipt")
     .addEventListener("click", async () => {
@@ -1175,6 +1310,7 @@ function renderGradebookTable() {
   const roster = rosterFromForm();
   const rows = gradebookRowsFromTable();
   if (activeGradebook) activeGradebook.rows = rows;
+  renderGradebookSummaryCards(rows, components, roster);
   if (!components.length || !roster.length) {
     table.innerHTML = "";
     document.querySelector("#student-progress").innerHTML = `<p>${esc(
@@ -1325,6 +1461,27 @@ document.querySelector("#new-gradebook").addEventListener("click", () => {
   activeGradebook = null;
   seedGradebookFromPolicy();
 });
+document
+  .querySelector("#create-demo-gradebook")
+  .addEventListener("click", async () => {
+    const status = document.querySelector("#gradebook-error");
+    status.textContent = "";
+    try {
+      const { policy, gradebook } = await request("/api/gradebooks/demo", {
+        method: "POST",
+      });
+      populatePolicy(policy);
+      activatePolicy(policy);
+      populateGradebook(gradebook);
+      await loadPolicies(policy.profile_id);
+      await loadGradebooks(gradebook.profile.gradebook_id);
+      status.className = "status-line";
+      status.textContent = t("demoClassCreated");
+    } catch (reason) {
+      status.className = "error";
+      status.textContent = reason.message;
+    }
+  });
 document.querySelector("#add-component").addEventListener("click", () => {
   componentRow();
   renderGradebookTable();
@@ -1664,6 +1821,49 @@ document.querySelector("#search-form").addEventListener("submit", event => {
   searchRecords();
 });
 
+function renderFeedbackList(feedback) {
+  const list = document.querySelector("#feedback-list");
+  if (!feedback.length) {
+    list.innerHTML = `<p>${esc(t("noFeedback"))}</p>`;
+    return;
+  }
+  list.innerHTML = feedback
+    .map(
+      entry =>
+        `<article class="record-card static-card"><strong>${esc(entry.teacher_display_name)} · ${esc(new Date(entry.created_at).toLocaleString())}</strong><span>${esc(entry.gradebook_id || "-")}</span><span>${esc(entry.answers.explain_grades || "-")}</span><span>${esc(entry.answers.still_annoying || "-")}</span></article>`
+    )
+    .join("");
+}
+
+async function loadFeedback() {
+  const { feedback } = await request("/api/feedback");
+  renderFeedbackList(feedback);
+}
+
+document.querySelector("#feedback-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const status = document.querySelector("#feedback-status");
+  status.textContent = "";
+  try {
+    await request("/api/feedback", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        gradebook_id: activeGradebook?.profile?.gradebook_id,
+        answers: formObject(form),
+      }),
+    });
+    form.reset();
+    status.className = "status-line";
+    status.textContent = t("feedbackSaved");
+    await loadFeedback();
+  } catch (reason) {
+    status.className = "error";
+    status.textContent = reason.message;
+  }
+});
+
 function formObject(form) {
   return Object.fromEntries(new FormData(form));
 }
@@ -1730,6 +1930,7 @@ async function loadWorkspace() {
   await loadGradebooks();
   applyLanguage();
   await searchRecords();
+  await loadFeedback();
   await loadTeachers();
 }
 

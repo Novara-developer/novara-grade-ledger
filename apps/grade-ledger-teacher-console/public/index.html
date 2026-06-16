@@ -371,13 +371,32 @@
           </div>
         </div>
         <p class="field-help" data-i18n="gradebookHelp"></p>
-        <p class="field-help tronclass-copy" data-i18n="tronclassCopy"></p>
+        <aside class="tronclass-panel">
+          <h3 data-i18n="tronclassTitle"></h3>
+          <div class="comparison-grid">
+            <div>
+              <strong data-i18n="tronclassLabel"></strong>
+              <span data-i18n="tronclassItems"></span>
+            </div>
+            <div>
+              <strong data-i18n="novaraLabel"></strong>
+              <span data-i18n="novaraItems"></span>
+            </div>
+          </div>
+          <p data-i18n="tronclassCopy"></p>
+        </aside>
         <div class="policy-picker">
           <label
             ><span data-i18n="savedGradebooks"></span
             ><select id="gradebook-select">
               <option value="" data-i18n="newGradebook"></option></select
           ></label>
+          <button
+            id="create-demo-gradebook"
+            type="button"
+            class="button primary compact"
+            data-i18n="createDemoClass"
+          ></button>
           <button
             id="new-gradebook"
             type="button"
@@ -546,6 +565,7 @@
         </div>
 
         <div class="section-label" data-i18n="gradebookTable"></div>
+        <div id="gradebook-summary-cards" class="summary-cards"></div>
         <div class="table-wrap">
           <table id="gradebook-table" class="gradebook-table"></table>
         </div>
@@ -799,6 +819,45 @@
             <p data-i18n="selectRecord"></p>
           </article>
         </div>
+      </section>
+
+      <section class="panel feedback-panel requires-auth">
+        <div class="panel-heading">
+          <div>
+            <span class="step">06</span>
+            <h2 data-i18n="teacherFeedbackTitle"></h2>
+          </div>
+        </div>
+        <form id="feedback-form" class="feedback-form">
+          <label
+            ><span data-i18n="feedbackExplainGrades"></span
+            ><textarea name="explain_grades" rows="2"></textarea
+          ></label>
+          <label
+            ><span data-i18n="feedbackStillAnnoying"></span
+            ><textarea name="still_annoying" rows="2"></textarea
+          ></label>
+          <label
+            ><span data-i18n="feedbackEasierThanExcel"></span
+            ><textarea name="easier_than_excel" rows="2"></textarea
+          ></label>
+          <label
+            ><span data-i18n="feedbackRealClassNeeded"></span
+            ><textarea name="real_class_needed" rows="2"></textarea
+          ></label>
+          <label
+            ><span data-i18n="feedbackTronclassDifference"></span
+            ><textarea name="tronclass_difference" rows="2"></textarea
+          ></label>
+          <button
+            class="button primary"
+            type="submit"
+            data-i18n="saveFeedback"
+          ></button>
+        </form>
+        <p id="feedback-status" class="status-line"></p>
+        <h3 data-i18n="savedFeedback"></h3>
+        <div id="feedback-list" class="record-list"></div>
       </section>
 
       <details class="panel technical-panel requires-auth">
