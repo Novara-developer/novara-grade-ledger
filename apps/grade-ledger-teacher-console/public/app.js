@@ -119,6 +119,55 @@ const translations = {
       "これはデモ用です。保存済みファイルを意図的に変更した場合、検証結果が不一致になることを確認するための開発者向けテストです。",
     attendanceWithin: "欠席条件のしきい値以内です。",
     attendanceExceeded: "欠席条件により先生確認が必要です。",
+    gradebookTitle: "クラス成績表 / Class Gradebook / 班級成績表",
+    gradebookHelp:
+      "クラス全体の出欠、参加、クイズ、試験、課題、調整を表で管理し、必要な学生だけReceiptを生成します。",
+    tronclassCopy:
+      "TRONClassは授業管理・教材・課題・点数表示のLMSです。NovaraはTRONClassを置き換えるものではありません。Novaraは、点数の理由、計算過程、欠席・遅延・手動調整の影響を、先生と学生が確認しやすい形で記録する補助レイヤーです。TRONClassは点数を見る場所。Novaraは点数の理由と現在地を確認する場所。",
+    savedGradebooks: "保存済み成績表",
+    newGradebook: "新しい成績表",
+    gradeComponents: "評価項目",
+    studentRoster: "学生名簿",
+    gradebookTable: "成績表",
+    generateStudentReceipt: "学生Receipt生成",
+    addComponent: "項目を追加",
+    componentName: "評価項目",
+    componentType: "種類",
+    status: "状態",
+    dueLabel: "期限",
+    draft: "下書き",
+    active: "有効",
+    published: "公開済み",
+    unsubmitted: "未入力",
+    addStudentRow: "学生行を追加",
+    pasteRoster: "名簿を貼り付け",
+    importRoster: "名簿を取り込む",
+    scoreCsvImport: "CSV形式の得点取り込み",
+    pasteScores: "得点CSVを貼り付け",
+    importScores: "得点を取り込む",
+    exportGradebookCsv: "成績表CSVを出力",
+    studentDisplayName: "学生表示名",
+    saveGradebook: "成績表を保存",
+    searchGradebooks: "成績表を検索",
+    studentProgressTitle:
+      "学生進捗ビュー / Student Progress Viewer / 學生進度檢視",
+    currentScore: "現在点",
+    completedWeight: "完了重み",
+    projectedFinal: "未入力を0点にした見込み",
+    remainingWeight: "残り重み",
+    requiredForA: "Aに届くために残り評価で必要な平均点",
+    requiredForB: "Bを維持するために必要な平均点",
+    requiredScoreDisclaimer: "これは目安であり、先生の最終判断を保証しません。",
+    selectStudentProgress: "学生行を選択すると進捗を表示します。",
+    remainingComponents: "未入力項目",
+    attendanceRisk: "出欠リスク",
+    linkedReceiptStatus: "Receipt状態",
+    componentBreakdown: "評価項目内訳",
+    weightWarning: "重み合計が100ではありません。保存はできます。",
+    gradebookSaved: "成績表をローカル保存しました。",
+    scoreImportDone: "得点CSVを取り込みました。",
+    receiptGeneratedFromGradebook:
+      "成績表の現在集計からReceiptを生成し、ローカル保存しました。",
   },
   en: {
     title: "Teacher Console",
@@ -243,6 +292,56 @@ const translations = {
     attendanceWithin: "Attendance is within the configured threshold.",
     attendanceExceeded:
       "Teacher review is required due to the absence condition.",
+    gradebookTitle: "クラス成績表 / Class Gradebook / 班級成績表",
+    gradebookHelp:
+      "Manage attendance, participation, quizzes, exams, assignments, and adjustments for the whole class in a table, then generate Receipts only when needed.",
+    tronclassCopy:
+      "TRONClassは授業管理・教材・課題・点数表示のLMSです。NovaraはTRONClassを置き換えるものではありません。Novaraは、点数の理由、計算過程、欠席・遅延・手動調整の影響を、先生と学生が確認しやすい形で記録する補助レイヤーです。TRONClassは点数を見る場所。Novaraは点数の理由と現在地を確認する場所。",
+    savedGradebooks: "Saved gradebooks",
+    newGradebook: "New gradebook",
+    gradeComponents: "Grade components",
+    studentRoster: "Student roster",
+    gradebookTable: "Gradebook table",
+    generateStudentReceipt: "Generate student Receipt",
+    addComponent: "Add component",
+    componentName: "Component name",
+    componentType: "Type",
+    status: "Status",
+    dueLabel: "Due label",
+    draft: "Draft",
+    active: "Active",
+    published: "Published",
+    unsubmitted: "Unsubmitted",
+    addStudentRow: "Add student row",
+    pasteRoster: "Paste roster",
+    importRoster: "Import roster",
+    scoreCsvImport: "CSV score import",
+    pasteScores: "Paste score CSV",
+    importScores: "Import scores",
+    exportGradebookCsv: "Export gradebook CSV",
+    studentDisplayName: "Student display name",
+    saveGradebook: "Save Gradebook",
+    searchGradebooks: "Search Gradebooks",
+    studentProgressTitle:
+      "学生進捗ビュー / Student Progress Viewer / 學生進度檢視",
+    currentScore: "Current score",
+    completedWeight: "Completed weight",
+    projectedFinal: "Projection if missing is zero",
+    remainingWeight: "Remaining weight",
+    requiredForA: "Average needed on remaining work to reach A",
+    requiredForB: "Average needed on remaining work to maintain B",
+    requiredScoreDisclaimer:
+      "This is an estimate and does not guarantee the teacher's final judgment.",
+    selectStudentProgress: "Select a student row to view progress.",
+    remainingComponents: "Remaining components",
+    attendanceRisk: "Attendance risk",
+    linkedReceiptStatus: "Linked Receipt status",
+    componentBreakdown: "Component breakdown",
+    weightWarning: "Component weights do not total 100. You can still save.",
+    gradebookSaved: "Gradebook saved locally.",
+    scoreImportDone: "Score CSV imported.",
+    receiptGeneratedFromGradebook:
+      "Generated and saved a Receipt from the current gradebook aggregate.",
   },
   "zh-TW": {
     title: "教師控制台",
@@ -359,6 +458,54 @@ const translations = {
       "此為示範功能。這項開發者測試用來確認故意修改已保存檔案時，驗證結果會顯示不一致。",
     attendanceWithin: "缺席次數在設定門檻內。",
     attendanceExceeded: "因缺席條件需要教師確認。",
+    gradebookTitle: "クラス成績表 / Class Gradebook / 班級成績表",
+    gradebookHelp:
+      "以表格管理全班出席、參與、測驗、考試、作業與調整，並在需要時為單一學生產生 Receipt。",
+    tronclassCopy:
+      "TRONClassは授業管理・教材・課題・点数表示のLMSです。NovaraはTRONClassを置き換えるものではありません。Novaraは、点数の理由、計算過程、欠席・遅延・手動調整の影響を、先生と学生が確認しやすい形で記録する補助レイヤーです。TRONClassは点数を見る場所。Novaraは点数の理由と現在地を確認する場所。",
+    savedGradebooks: "已保存成績表",
+    newGradebook: "新增成績表",
+    gradeComponents: "成績項目",
+    studentRoster: "學生名冊",
+    gradebookTable: "成績表",
+    generateStudentReceipt: "產生學生 Receipt",
+    addComponent: "新增項目",
+    componentName: "項目名稱",
+    componentType: "類型",
+    status: "狀態",
+    dueLabel: "期限",
+    draft: "草稿",
+    active: "啟用",
+    published: "已公開",
+    unsubmitted: "未輸入",
+    addStudentRow: "新增學生列",
+    pasteRoster: "貼上名冊",
+    importRoster: "匯入名冊",
+    scoreCsvImport: "CSV 分數匯入",
+    pasteScores: "貼上分數 CSV",
+    importScores: "匯入分數",
+    exportGradebookCsv: "匯出成績表 CSV",
+    studentDisplayName: "學生顯示名稱",
+    saveGradebook: "保存成績表",
+    searchGradebooks: "搜尋成績表",
+    studentProgressTitle:
+      "學生進捗ビュー / Student Progress Viewer / 學生進度檢視",
+    currentScore: "目前分數",
+    completedWeight: "已完成權重",
+    projectedFinal: "未輸入以0分計算的預估",
+    remainingWeight: "剩餘權重",
+    requiredForA: "達到 A 所需的剩餘平均分數",
+    requiredForB: "維持 B 所需的剩餘平均分數",
+    requiredScoreDisclaimer: "這是估算，不保證教師的最終判斷。",
+    selectStudentProgress: "選擇學生列以查看進度。",
+    remainingComponents: "未輸入項目",
+    attendanceRisk: "出席風險",
+    linkedReceiptStatus: "Receipt 狀態",
+    componentBreakdown: "評分項目明細",
+    weightWarning: "權重合計不是100。仍可保存。",
+    gradebookSaved: "成績表已保存在本機。",
+    scoreImportDone: "分數 CSV 已匯入。",
+    receiptGeneratedFromGradebook: "已依成績表目前彙總產生並保存 Receipt。",
   },
 };
 
@@ -399,12 +546,16 @@ const verificationNotes = {
   },
 };
 const policyForm = document.querySelector("#policy-form"),
+  gradebookForm = document.querySelector("#gradebook-form"),
   gradeForm = document.querySelector("#grade-form"),
   policyItems = document.querySelector("#policy-items"),
+  componentList = document.querySelector("#component-list"),
+  rosterList = document.querySelector("#roster-list"),
   scoreFields = document.querySelector("#score-fields"),
   languageSelect = document.querySelector("#language-select");
 let language = localStorage.getItem("novara-console-language") || "ja",
   activePolicy = null,
+  activeGradebook = null,
   currentResult = null,
   defaultData = null,
   sessionTeacher = null,
@@ -461,6 +612,7 @@ function applyLanguage() {
     ? renderVerification(currentResult.verification)
     : renderInitialVerification();
   if (activePolicy) renderActivePolicy();
+  if (activeGradebook) renderGradebookTable();
   renderAuthState();
 }
 languageSelect.addEventListener("change", () => {
@@ -637,6 +789,7 @@ function activatePolicy(policy) {
   gradeForm.classList.remove("inactive");
   document.querySelector("#use-policy").disabled = false;
   renderActivePolicy();
+  if (!activeGradebook) seedGradebookFromPolicy();
 }
 function renderActivePolicy() {
   document.querySelector("#active-policy").textContent =
@@ -662,6 +815,474 @@ async function loadPolicies(selected) {
     select.append(option);
   });
   if (selected) select.value = selected;
+}
+
+function componentTemplate(index = componentList.children.length + 1) {
+  const presets = [
+    ["attendance", "Attendance", 10],
+    ["participation", "Participation", 10],
+    ["quiz", `Quiz ${Math.max(1, index - 1)}`, 10],
+    ["midterm", "Midterm", 30],
+    ["final", "Final", 30],
+  ];
+  const preset = presets[index - 1] || ["custom", `Component ${index}`, 10];
+  return {
+    component_id: slug(preset[1]) || `COMP-${index}`,
+    component_name: preset[1],
+    component_type: preset[0],
+    max_score: 100,
+    weight: preset[2],
+    status: "active",
+    due_label: "",
+    teacher_note: "",
+  };
+}
+
+function componentRow(component = componentTemplate()) {
+  const row = document.createElement("div");
+  row.className = "component-row";
+  row.innerHTML = `<input data-field="component_id" value="${esc(component.component_id)}" required><input data-field="component_name" value="${esc(component.component_name)}" required><select data-field="component_type"><option value="attendance">attendance</option><option value="participation">participation</option><option value="quiz">quiz</option><option value="assignment">assignment</option><option value="midterm">midterm</option><option value="final">final</option><option value="custom">custom</option></select><input data-field="max_score" type="number" min="0.01" step="${scoreStep()}" value="${esc(component.max_score)}" required><input data-field="weight" type="number" step="0.01" value="${esc(component.weight)}" required><select data-field="status"><option value="draft">${esc(t("draft"))}</option><option value="active">${esc(t("active"))}</option><option value="published">${esc(t("published"))}</option><option value="unsubmitted">${esc(t("unsubmitted"))}</option></select><input data-field="due_label" value="${esc(component.due_label || "")}"><button type="button" class="button secondary remove-component">×</button>`;
+  row.querySelector('[data-field="component_type"]').value =
+    component.component_type;
+  row.querySelector('[data-field="status"]').value = component.status;
+  row.querySelector(".remove-component").addEventListener("click", () => {
+    row.remove();
+    renderWeightTotal();
+    renderGradebookTable();
+  });
+  row.querySelectorAll("input,select").forEach(input =>
+    input.addEventListener("input", () => {
+      renderWeightTotal();
+      renderGradebookTable();
+    })
+  );
+  componentList.append(row);
+  renderWeightTotal();
+}
+
+function rosterRow(entry = { student_ref: "", student_display_name: "" }) {
+  const row = document.createElement("div");
+  row.className = "roster-row";
+  row.innerHTML = `<input data-field="student_ref" value="${esc(entry.student_ref)}" required><input data-field="student_display_name" value="${esc(entry.student_display_name || entry.student_ref)}"><button type="button" class="button secondary remove-roster">×</button>`;
+  row.querySelector(".remove-roster").addEventListener("click", () => {
+    row.remove();
+    renderGradebookTable();
+  });
+  row
+    .querySelectorAll("input")
+    .forEach(input => input.addEventListener("input", renderGradebookTable));
+  rosterList.append(row);
+}
+
+function componentsFromForm() {
+  return [...componentList.children].map(row => ({
+    component_id: row.querySelector('[data-field="component_id"]').value,
+    component_name: row.querySelector('[data-field="component_name"]').value,
+    component_type: row.querySelector('[data-field="component_type"]').value,
+    max_score: Number(row.querySelector('[data-field="max_score"]').value),
+    weight: Number(row.querySelector('[data-field="weight"]').value),
+    status: row.querySelector('[data-field="status"]').value,
+    due_label: row.querySelector('[data-field="due_label"]').value,
+    teacher_note: "",
+  }));
+}
+
+function rosterFromForm() {
+  const policy = activePolicy || {};
+  return [...rosterList.children]
+    .map(row => ({
+      student_ref: row.querySelector('[data-field="student_ref"]').value,
+      student_display_name:
+        row.querySelector('[data-field="student_display_name"]').value ||
+        row.querySelector('[data-field="student_ref"]').value,
+      department_id: policy.department_id || "",
+      department_name: policy.department_name || "",
+      class_group: policy.class_group || "",
+      class_label: policy.class_label || "",
+      active: true,
+    }))
+    .filter(entry => entry.student_ref);
+}
+
+function renderWeightTotal() {
+  const total = componentsFromForm().reduce(
+    (sum, component) => sum + Number(component.weight || 0),
+    0
+  );
+  const node = document.querySelector("#weight-total");
+  node.className = Math.abs(total - 100) > 0.001 ? "error" : "status-line";
+  node.textContent = `${t("weight")}: ${total.toFixed(2)}%${
+    Math.abs(total - 100) > 0.001 ? ` · ${t("weightWarning")}` : ""
+  }`;
+}
+
+function gradebookRowsFromTable() {
+  const existing = new Map(
+    (activeGradebook?.rows || []).map(row => [row.student_ref, row])
+  );
+  return rosterFromForm().map(entry => {
+    const row = existing.get(entry.student_ref) || {};
+    const scoreCells = document.querySelectorAll(
+      `[data-score-student="${CSS.escape(entry.student_ref)}"]`
+    );
+    const component_scores = [...scoreCells].map(input => {
+      const raw = input.value === "" ? null : Number(input.value);
+      return {
+        component_id: input.dataset.componentId,
+        raw_score: raw,
+        max_score: Number(input.dataset.maxScore),
+        submitted: raw !== null,
+        late_days: 0,
+        teacher_note: "",
+      };
+    });
+    return calculateClientRow({
+      student_ref: entry.student_ref,
+      component_scores: component_scores.length
+        ? component_scores
+        : row.component_scores || [],
+      attendance: row.attendance || {
+        total_classes: activePolicy?.attendance_rule?.total_classes || 0,
+        absent_classes: 0,
+      },
+      manual_adjustment:
+        Number(
+          document.querySelector(
+            `[data-manual-student="${CSS.escape(entry.student_ref)}"]`
+          )?.value
+        ) || Number(row.manual_adjustment || 0),
+      current_score: 0,
+      current_weight_completed: 0,
+      projected_final_score_if_missing_zero: 0,
+      verification_status: row.verification_status || "not_generated",
+      linked_record_id: row.linked_record_id,
+    });
+  });
+}
+
+function calculateClientRow(row) {
+  const components = componentsFromForm();
+  let current = Number(row.manual_adjustment || 0);
+  let completed = 0;
+  const scores = new Map(
+    (row.component_scores || []).map(score => [score.component_id, score])
+  );
+  const component_scores = components.map(component => {
+    const score = scores.get(component.component_id) || {};
+    const raw =
+      score.raw_score === "" || score.raw_score === undefined
+        ? null
+        : score.raw_score;
+    const submitted = raw !== null && Number.isFinite(Number(raw));
+    if (submitted && Number(score.max_score || component.max_score) > 0) {
+      current +=
+        (Number(raw) / Number(score.max_score || component.max_score)) *
+        Number(component.weight || 0);
+      completed += Number(component.weight || 0);
+    }
+    return {
+      component_id: component.component_id,
+      raw_score: submitted ? Number(raw) : null,
+      max_score: Number(score.max_score || component.max_score),
+      submitted,
+      late_days: Number(score.late_days || 0),
+      teacher_note: score.teacher_note || "",
+    };
+  });
+  return {
+    ...row,
+    component_scores,
+    manual_adjustment: Number(row.manual_adjustment || 0),
+    current_score: Number(current.toFixed(2)),
+    current_weight_completed: Number(completed.toFixed(2)),
+    projected_final_score_if_missing_zero: Number(current.toFixed(2)),
+  };
+}
+
+function gradebookFromForm() {
+  const data = new FormData(gradebookForm);
+  const courseId =
+    activePolicy?.course_id ||
+    slug(
+      [
+        data.get("academic_year"),
+        data.get("department_id"),
+        data.get("course_name"),
+      ].join("-")
+    );
+  const gradebookId =
+    String(data.get("gradebook_id")) ||
+    slug(
+      [
+        sessionTeacher?.teacher_id,
+        data.get("academic_year"),
+        data.get("class_group") || data.get("class_label"),
+        courseId,
+      ].join("-")
+    );
+  return {
+    profile: {
+      gradebook_id: gradebookId,
+      owner_teacher_id: sessionTeacher?.teacher_id || "",
+      owner_teacher_display_name: sessionTeacher?.display_name || "",
+      academic_year: String(data.get("academic_year")),
+      grade_year: String(data.get("grade_year")),
+      department_id: String(data.get("department_id")),
+      department_name: String(data.get("department_name")),
+      class_group: String(data.get("class_group")),
+      class_label: String(data.get("class_label")),
+      course_id: courseId,
+      course_name: String(data.get("course_name")),
+      subject_name: String(data.get("subject_name")),
+      policy_profile_id:
+        String(data.get("policy_profile_id")) || activePolicy?.profile_id || "",
+      created_at:
+        activeGradebook?.profile?.created_at || new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    },
+    components: componentsFromForm(),
+    roster: rosterFromForm(),
+    rows: gradebookRowsFromTable(),
+  };
+}
+
+function populateGradebook(gradebook) {
+  activeGradebook = clone(gradebook);
+  componentList.innerHTML = "";
+  rosterList.innerHTML = "";
+  [
+    "gradebook_id",
+    "academic_year",
+    "grade_year",
+    "department_id",
+    "department_name",
+    "class_group",
+    "class_label",
+    "course_name",
+    "subject_name",
+    "policy_profile_id",
+  ].forEach(field => setForm(gradebookForm, field, gradebook.profile[field]));
+  document.querySelector("#export-gradebook").href =
+    `/api/gradebooks/${encodeURIComponent(gradebook.profile.gradebook_id)}/export`;
+  gradebook.components.forEach(componentRow);
+  gradebook.roster.forEach(rosterRow);
+  renderWeightTotal();
+  renderGradebookTable();
+}
+
+function seedGradebookFromPolicy() {
+  if (!activePolicy) return;
+  const gradebook = {
+    profile: {
+      gradebook_id: "",
+      owner_teacher_id: sessionTeacher?.teacher_id || "",
+      owner_teacher_display_name: sessionTeacher?.display_name || "",
+      academic_year: activePolicy.academic_year,
+      grade_year: activePolicy.grade_year,
+      department_id: activePolicy.department_id,
+      department_name: activePolicy.department_name,
+      class_group: activePolicy.class_group,
+      class_label: activePolicy.class_label,
+      course_id: activePolicy.course_id,
+      course_name: activePolicy.course_name,
+      subject_name: activePolicy.subject_name,
+      policy_profile_id: activePolicy.profile_id,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    },
+    components: [
+      { ...componentTemplate(1), component_id: "ATTENDANCE" },
+      { ...componentTemplate(2), component_id: "PARTICIPATION" },
+      {
+        ...componentTemplate(3),
+        component_id: "QUIZ-1",
+        component_name: "Quiz 1",
+      },
+      {
+        ...componentTemplate(3),
+        component_id: "QUIZ-2",
+        component_name: "Quiz 2",
+      },
+      { ...componentTemplate(4), component_id: "MIDTERM" },
+      { ...componentTemplate(5), component_id: "FINAL" },
+    ],
+    roster: [],
+    rows: [],
+  };
+  populateGradebook(gradebook);
+}
+
+function componentScore(row, componentId) {
+  return (row.component_scores || []).find(
+    score => score.component_id === componentId
+  );
+}
+
+function remainingComponents(row) {
+  const entered = new Set(
+    (row.component_scores || [])
+      .filter(score => score.submitted)
+      .map(score => score.component_id)
+  );
+  return componentsFromForm()
+    .filter(component => !entered.has(component.component_id))
+    .map(component => component.component_name);
+}
+
+function requiredAverage(current, remaining, threshold) {
+  if (remaining <= 0) return null;
+  return Number((((threshold - current) / remaining) * 100).toFixed(2));
+}
+
+function rowRemainingWeight(row) {
+  return Math.max(0, 100 - Number(row.current_weight_completed || 0));
+}
+
+function renderStudentProgress(row, entry) {
+  const remaining = rowRemainingWeight(row);
+  const requiredA = requiredAverage(row.current_score, remaining, 80);
+  const requiredB = requiredAverage(row.current_score, remaining, 70);
+  const total = Number(row.attendance?.total_classes || 0);
+  const absent = Number(row.attendance?.absent_classes || 0);
+  const attendanceRisk =
+    total > 0 && activePolicy?.attendance_rule
+      ? absent / total >
+        Number(activePolicy.attendance_rule.absence_threshold_ratio)
+      : false;
+  const breakdown = componentsFromForm()
+    .map(component => {
+      const score = componentScore(row, component.component_id);
+      return `<li><strong>${esc(component.component_name)}</strong>: ${
+        score?.submitted
+          ? `${esc(score.raw_score)} / ${esc(score.max_score)}`
+          : esc(t("unsubmitted"))
+      } · ${esc(component.weight)}%</li>`;
+    })
+    .join("");
+  document.querySelector("#student-progress").innerHTML =
+    `<h3>${esc(entry.student_display_name || entry.student_ref)}</h3><div class="progress-grid"><div><span>${esc(t("currentScore"))}</span><strong>${row.current_score.toFixed(2)}</strong></div><div><span>${esc(t("completedWeight"))}</span><strong>${row.current_weight_completed.toFixed(2)}%</strong></div><div><span>${esc(t("remainingWeight"))}</span><strong>${remaining.toFixed(2)}%</strong></div><div><span>${esc(t("linkedReceiptStatus"))}</span><strong>${esc(row.verification_status)}</strong></div><div><span>${esc(t("attendanceRisk"))}</span><strong>${attendanceRisk ? esc(t("attendanceExceeded")) : esc(t("attendanceWithin"))}</strong></div><div><span>${esc(t("requiredForA"))}</span><strong>${requiredA === null ? "--" : `${requiredA}%`}</strong></div><div><span>${esc(t("requiredForB"))}</span><strong>${requiredB === null ? "--" : `${requiredB}%`}</strong></div><div><span>${esc(t("remainingComponents"))}</span><strong>${esc(remainingComponents(row).join(", ") || "--")}</strong></div></div><h4>${esc(t("componentBreakdown"))}</h4><ul class="component-breakdown">${breakdown}</ul><button type="button" class="button primary compact progress-receipt">${esc(t("generateReceipt"))}</button><p class="field-help">${esc(t("requiredScoreDisclaimer"))}</p>`;
+  document
+    .querySelector("#student-progress .progress-receipt")
+    .addEventListener("click", async () => {
+      await saveGradebookFromUi(false);
+      await generateGradebookReceipt(entry.student_ref);
+    });
+}
+
+function renderGradebookTable() {
+  const table = document.querySelector("#gradebook-table");
+  const components = componentsFromForm();
+  const roster = rosterFromForm();
+  const rows = gradebookRowsFromTable();
+  if (activeGradebook) activeGradebook.rows = rows;
+  if (!components.length || !roster.length) {
+    table.innerHTML = "";
+    document.querySelector("#student-progress").innerHTML = `<p>${esc(
+      t("selectStudentProgress")
+    )}</p>`;
+    return;
+  }
+  table.innerHTML = `<thead><tr><th>${esc(t("studentRef"))}</th><th>${esc(t("studentDisplayName"))}</th>${components.map(component => `<th>${esc(component.component_name)}</th>`).join("")}<th>${esc(t("manualAdjustment"))}</th><th>${esc(t("currentScore"))}</th><th>${esc(t("completedWeight"))}</th><th>${esc(t("remainingWeight"))}</th><th>${esc(t("status"))}</th><th>${esc(t("generateReceipt"))}</th></tr></thead><tbody></tbody>`;
+  const body = table.querySelector("tbody");
+  roster.forEach(entry => {
+    const row = rows.find(
+      candidate => candidate.student_ref === entry.student_ref
+    );
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${esc(entry.student_ref)}</td><td>${esc(entry.student_display_name)}</td>${components
+      .map(component => {
+        const score = componentScore(row, component.component_id);
+        return `<td><input data-score-student="${esc(entry.student_ref)}" data-component-id="${esc(component.component_id)}" data-max-score="${esc(component.max_score)}" type="number" min="0" max="${esc(component.max_score)}" step="${scoreStep()}" value="${score?.submitted ? esc(score.raw_score) : ""}" placeholder=""></td>`;
+      })
+      .join(
+        ""
+      )}<td><input data-manual-student="${esc(entry.student_ref)}" type="number" step="1" value="${esc(row.manual_adjustment || 0)}"></td><td>${row.current_score.toFixed(2)}</td><td>${row.current_weight_completed.toFixed(2)}%</td><td>${rowRemainingWeight(row).toFixed(2)}%</td><td>${esc(row.verification_status)}</td><td><button type="button" class="button secondary gradebook-receipt" data-student-ref="${esc(entry.student_ref)}">${esc(t("generateReceipt"))}</button></td>`;
+    tr.addEventListener("click", event => {
+      if (event.target.matches("input,button")) return;
+      renderStudentProgress(row, entry);
+    });
+    tr.querySelectorAll("input").forEach(input =>
+      input.addEventListener("input", () => {
+        if (activeGradebook) activeGradebook.rows = gradebookRowsFromTable();
+        renderGradebookTable();
+      })
+    );
+    tr.querySelector(".gradebook-receipt").addEventListener(
+      "click",
+      async () => {
+        await saveGradebookFromUi(false);
+        await generateGradebookReceipt(entry.student_ref);
+      }
+    );
+    body.append(tr);
+  });
+}
+
+async function loadGradebooks(selected) {
+  const { gradebooks } = await request("/api/gradebooks"),
+    select = document.querySelector("#gradebook-select"),
+    list = document.querySelector("#gradebook-list");
+  select.innerHTML = `<option value="">${esc(t("newGradebook"))}</option>`;
+  list.innerHTML = "";
+  gradebooks.forEach(gradebook => {
+    const option = document.createElement("option");
+    option.value = gradebook.gradebook_id;
+    option.textContent = `${gradebook.academic_year} / ${gradebook.class_label} / ${gradebook.course_name}`;
+    select.append(option);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "record-card";
+    button.innerHTML = `<strong>${esc(gradebook.class_label || gradebook.class_group)}</strong><span>${esc(gradebook.academic_year)} / ${esc(gradebook.department_name)} / ${esc(gradebook.course_name)}</span><span>${esc(gradebook.student_refs.length)} students · ${esc(gradebook.component_names.join(", "))}</span>`;
+    button.addEventListener("click", async () => {
+      const { gradebook: full } = await request(
+        `/api/gradebooks/${encodeURIComponent(gradebook.gradebook_id)}`
+      );
+      populateGradebook(full);
+      select.value = full.profile.gradebook_id;
+    });
+    list.append(button);
+  });
+  if (selected) select.value = selected;
+}
+
+async function saveGradebookFromUi(showStatus = true) {
+  const status = document.querySelector("#gradebook-error");
+  status.textContent = "";
+  const { gradebook } = await request("/api/gradebooks", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(gradebookFromForm()),
+  });
+  populateGradebook(gradebook);
+  await loadGradebooks(gradebook.profile.gradebook_id);
+  if (showStatus) {
+    status.className = "status-line";
+    status.textContent = t("gradebookSaved");
+  }
+  return gradebook;
+}
+
+async function generateGradebookReceipt(studentRef) {
+  const status = document.querySelector("#gradebook-error");
+  try {
+    const { record, gradebook, result } = await request(
+      `/api/gradebooks/${encodeURIComponent(activeGradebook.profile.gradebook_id)}/generate-record/${encodeURIComponent(studentRef)}`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ language }),
+      }
+    );
+    populateGradebook(gradebook);
+    renderResult(result);
+    await searchRecords();
+    showRecord(record);
+    status.className = "status-line";
+    status.textContent = t("receiptGeneratedFromGradebook");
+  } catch (reason) {
+    status.className = "error";
+    status.textContent = reason.message;
+  }
 }
 
 ["A", "B", "C", "D", "F"].forEach(letter => {
@@ -690,6 +1311,109 @@ document
     );
     populatePolicy(policy);
     activatePolicy(policy);
+  });
+document
+  .querySelector("#gradebook-select")
+  .addEventListener("change", async event => {
+    if (!event.target.value) return;
+    const { gradebook } = await request(
+      `/api/gradebooks/${encodeURIComponent(event.target.value)}`
+    );
+    populateGradebook(gradebook);
+  });
+document.querySelector("#new-gradebook").addEventListener("click", () => {
+  activeGradebook = null;
+  seedGradebookFromPolicy();
+});
+document.querySelector("#add-component").addEventListener("click", () => {
+  componentRow();
+  renderGradebookTable();
+});
+document.querySelector("#add-roster-row").addEventListener("click", () => {
+  rosterRow({
+    student_ref: `A${String(rosterList.children.length + 1).padStart(3, "0")}`,
+    student_display_name: `Student ${rosterList.children.length + 1}`,
+  });
+  renderGradebookTable();
+});
+document.querySelector("#import-roster").addEventListener("click", async () => {
+  const { roster } = await request("/api/gradebooks/parse-roster", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      text: document.querySelector("#roster-paste").value,
+    }),
+  });
+  roster.forEach(rosterRow);
+  renderGradebookTable();
+});
+document.querySelector("#import-scores").addEventListener("click", async () => {
+  const status = document.querySelector("#gradebook-error");
+  try {
+    const saved = await saveGradebookFromUi(false);
+    const { gradebook, unknown_student_refs, unknown_component_names } =
+      await request(
+        `/api/gradebooks/${encodeURIComponent(saved.profile.gradebook_id)}/scores`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            csv: document.querySelector("#score-paste").value,
+          }),
+        }
+      );
+    populateGradebook(gradebook);
+    status.className =
+      unknown_student_refs.length || unknown_component_names.length
+        ? "error"
+        : "status-line";
+    status.textContent = `${t("scoreImportDone")}${
+      unknown_student_refs.length || unknown_component_names.length
+        ? ` Unknown: ${[
+            ...unknown_student_refs,
+            ...unknown_component_names,
+          ].join(", ")}`
+        : ""
+    }`;
+  } catch (reason) {
+    status.className = "error";
+    status.textContent = reason.message;
+  }
+});
+gradebookForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  if (!form.checkValidity()) return;
+  try {
+    await saveGradebookFromUi(true);
+  } catch (reason) {
+    const status = document.querySelector("#gradebook-error");
+    status.className = "error";
+    status.textContent = reason.message;
+  }
+});
+document
+  .querySelector("#gradebook-search-form")
+  .addEventListener("submit", async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const params = new URLSearchParams(new FormData(form)),
+      { gradebooks } = await request(`/api/gradebooks?${params}`),
+      list = document.querySelector("#gradebook-list");
+    list.innerHTML = "";
+    gradebooks.forEach(gradebook => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "record-card";
+      button.innerHTML = `<strong>${esc(gradebook.class_label || gradebook.class_group)}</strong><span>${esc(gradebook.academic_year)} / ${esc(gradebook.department_name)} / ${esc(gradebook.course_name)}</span><span>${esc(gradebook.student_refs.join(", "))}</span>`;
+      button.addEventListener("click", async () => {
+        const { gradebook: full } = await request(
+          `/api/gradebooks/${encodeURIComponent(gradebook.gradebook_id)}`
+        );
+        populateGradebook(full);
+      });
+      list.append(button);
+    });
   });
 document.querySelector("#use-policy").addEventListener("click", () => {
   if (activePolicy) {
@@ -1003,6 +1727,7 @@ async function loadWorkspace() {
   setForm(gradeForm, "teacher_comment", defaultData.input.teacher_comment);
   setForm(gradeForm, "reviewer_ref", defaultData.input.reviewer_ref);
   await loadPolicies();
+  await loadGradebooks();
   applyLanguage();
   await searchRecords();
   await loadTeachers();
@@ -1020,15 +1745,16 @@ document
   .querySelector("#login-form")
   .addEventListener("submit", async event => {
     event.preventDefault();
+    const form = event.currentTarget;
     const error = document.querySelector("#auth-error");
     error.textContent = "";
     try {
       const { teacher } = await request("/api/auth/login", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(formObject(event.currentTarget)),
+        body: JSON.stringify(formObject(form)),
       });
-      event.currentTarget.reset();
+      form.reset();
       await acceptSession(teacher);
     } catch (reason) {
       error.textContent = reason.message;
@@ -1039,15 +1765,16 @@ document
   .querySelector("#setup-form")
   .addEventListener("submit", async event => {
     event.preventDefault();
+    const form = event.currentTarget;
     const error = document.querySelector("#auth-error");
     error.textContent = "";
     try {
       const { teacher } = await request("/api/auth/setup-admin", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(formObject(event.currentTarget)),
+        body: JSON.stringify(formObject(form)),
       });
-      event.currentTarget.reset();
+      form.reset();
       await acceptSession(teacher);
     } catch (reason) {
       error.textContent = reason.message;
@@ -1073,15 +1800,16 @@ document
   .querySelector("#password-form")
   .addEventListener("submit", async event => {
     event.preventDefault();
+    const form = event.currentTarget;
     const error = document.querySelector("#password-error");
     error.textContent = "";
     try {
       const { teacher } = await request("/api/auth/change-password", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(formObject(event.currentTarget)),
+        body: JSON.stringify(formObject(form)),
       });
-      event.currentTarget.reset();
+      form.reset();
       sessionTeacher = teacher;
       renderAuthState();
       document.querySelector("#password-panel").hidden = true;
@@ -1095,6 +1823,7 @@ document
   .querySelector("#teacher-form")
   .addEventListener("submit", async event => {
     event.preventDefault();
+    const form = event.currentTarget;
     const status = document.querySelector("#teacher-error");
     status.textContent = "";
     try {
@@ -1102,11 +1831,11 @@ document
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          ...formObject(event.currentTarget),
+          ...formObject(form),
           must_change_password: true,
         }),
       });
-      event.currentTarget.reset();
+      form.reset();
       status.className = "status-line";
       status.textContent = t("teacherCreated");
       await loadTeachers();

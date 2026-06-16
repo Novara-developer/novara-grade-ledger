@@ -45,6 +45,9 @@ export type StudentRecord = {
   computed_total: string;
   computed_letter_grade: string;
   attendance?: TeacherConsoleResult["attendance"];
+  gradebook_id?: string;
+  component_ids?: string[];
+  component_names?: string[];
   artifact_paths: {
     receipt_path: string;
     human_review_note_path: string;
@@ -168,6 +171,9 @@ export function searchRecords(
         record.subject_name,
         record.assignment_id,
         record.assignment_name,
+        record.gradebook_id,
+        ...(record.component_ids || []),
+        ...(record.component_names || []),
         record.computed_letter_grade,
         record.verification_result,
       ]
@@ -189,6 +195,14 @@ export function searchRecords(
         exact(record.assignment_id, filters.assignment_id) &&
         includes(record.assignment_name, filters.assignment_name) &&
         exact(record.student_ref, filters.student_ref) &&
+        (!filters.component_id ||
+          (record.component_ids || []).some(componentId =>
+            exact(componentId, filters.component_id)
+          )) &&
+        (!filters.component_name ||
+          (record.component_names || []).some(componentName =>
+            includes(componentName, filters.component_name)
+          )) &&
         exact(record.computed_letter_grade, filters.computed_letter_grade) &&
         exact(
           record.verification_result,
@@ -203,7 +217,8 @@ export function saveRecord(
   result: TeacherConsoleResult,
   verificationLabel: string,
   root = STORE_ROOT,
-  actor?: { teacher_id: string; display_name: string }
+  actor?: { teacher_id: string; display_name: string },
+  extraMetadata?: Record<string, unknown>
 ): StudentRecord {
   ensureStore(root);
   const verification = verifyTeacherConsoleArtifacts(
@@ -239,6 +254,7 @@ export function saveRecord(
     teacher_display_name:
       actor?.display_name || result.policy.owner_teacher_display_name,
     attendance: result.attendance,
+    ...extraMetadata,
   });
   const record: StudentRecord = {
     record_id: recordId,
@@ -267,6 +283,22 @@ export function saveRecord(
     computed_total: result.receipt.computed_total,
     computed_letter_grade: result.receipt.computed_letter_grade,
     attendance: result.attendance,
+    gradebook_id:
+      typeof extraMetadata?.gradebook === "object" &&
+      extraMetadata.gradebook !== null &&
+      "gradebook_id" in extraMetadata.gradebook
+        ? String(extraMetadata.gradebook.gradebook_id)
+        : undefined,
+    component_ids: Array.isArray(extraMetadata?.gradebook_components)
+      ? extraMetadata.gradebook_components.map(component =>
+          String(component.component_id)
+        )
+      : undefined,
+    component_names: Array.isArray(extraMetadata?.gradebook_components)
+      ? extraMetadata.gradebook_components.map(component =>
+          String(component.component_name)
+        )
+      : undefined,
     artifact_paths: {
       receipt_path: join("records", recordId, "receipt.json"),
       human_review_note_path: join(

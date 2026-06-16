@@ -363,11 +363,205 @@
         </form>
       </section>
 
+      <section class="panel gradebook-panel requires-auth">
+        <div class="panel-heading">
+          <div>
+            <span class="step">02</span>
+            <h2 data-i18n="gradebookTitle"></h2>
+          </div>
+        </div>
+        <p class="field-help" data-i18n="gradebookHelp"></p>
+        <p class="field-help tronclass-copy" data-i18n="tronclassCopy"></p>
+        <div class="policy-picker">
+          <label
+            ><span data-i18n="savedGradebooks"></span
+            ><select id="gradebook-select">
+              <option value="" data-i18n="newGradebook"></option></select
+          ></label>
+          <button
+            id="new-gradebook"
+            type="button"
+            class="button secondary"
+            data-i18n="newGradebook"
+          ></button>
+          <a
+            id="export-gradebook"
+            class="button secondary link-button"
+            href="#"
+            data-i18n="exportGradebookCsv"
+          ></a>
+        </div>
+        <div id="gradebook-flow" class="flow-strip">
+          <span data-i18n="academicYear"></span
+          ><span data-i18n="gradeYear"></span
+          ><span data-i18n="departmentName"></span
+          ><span data-i18n="classGroup"></span
+          ><span data-i18n="courseName"></span
+          ><span data-i18n="gradeComponents"></span
+          ><span data-i18n="studentRoster"></span
+          ><span data-i18n="gradebookTable"></span
+          ><span data-i18n="generateStudentReceipt"></span>
+        </div>
+        <form id="gradebook-form">
+          <div class="workflow-grid">
+            <label
+              ><span data-i18n="academicYear"></span
+              ><input name="academic_year" required
+            /></label>
+            <label
+              ><span data-i18n="gradeYear"></span
+              ><input name="grade_year" required
+            /></label>
+            <label
+              ><span data-i18n="departmentName"></span
+              ><input name="department_name" required
+            /></label>
+            <label
+              ><span data-i18n="departmentId"></span
+              ><input name="department_id" required
+            /></label>
+            <label
+              ><span data-i18n="classGroup"></span
+              ><input name="class_group" required
+            /></label>
+            <label
+              ><span data-i18n="classLabel"></span
+              ><input name="class_label" required
+            /></label>
+            <label
+              ><span data-i18n="courseName"></span
+              ><input name="course_name" required
+            /></label>
+            <label
+              ><span data-i18n="subjectName"></span
+              ><input name="subject_name" required
+            /></label>
+          </div>
+          <input name="gradebook_id" type="hidden" />
+          <input name="policy_profile_id" type="hidden" />
+
+          <div class="section-row">
+            <div class="section-label" data-i18n="gradeComponents"></div>
+            <button
+              id="add-component"
+              type="button"
+              class="button secondary"
+              data-i18n="addComponent"
+            ></button>
+          </div>
+          <div class="component-header">
+            <span>ID</span><span data-i18n="componentName"></span
+            ><span data-i18n="componentType"></span
+            ><span data-i18n="pointsPossible"></span
+            ><span data-i18n="weight"></span><span data-i18n="status"></span
+            ><span data-i18n="dueLabel"></span><span></span>
+          </div>
+          <div id="component-list"></div>
+          <p id="weight-total" class="status-line"></p>
+
+          <div class="section-row">
+            <div class="section-label" data-i18n="studentRoster"></div>
+            <button
+              id="add-roster-row"
+              type="button"
+              class="button secondary"
+              data-i18n="addStudentRow"
+            ></button>
+          </div>
+          <div class="roster-tools">
+            <label
+              ><span data-i18n="pasteRoster"></span
+              ><textarea
+                id="roster-paste"
+                rows="4"
+                placeholder="student_ref,student_display_name&#10;A001,Student One&#10;A002,Student Two"
+              ></textarea>
+            </label>
+            <button
+              id="import-roster"
+              type="button"
+              class="button secondary"
+              data-i18n="importRoster"
+            ></button>
+          </div>
+          <div class="roster-header">
+            <span data-i18n="studentRef"></span
+            ><span data-i18n="studentDisplayName"></span><span></span>
+          </div>
+          <div id="roster-list"></div>
+
+          <div class="section-label" data-i18n="scoreCsvImport"></div>
+          <div class="roster-tools">
+            <label
+              ><span data-i18n="pasteScores"></span
+              ><textarea
+                id="score-paste"
+                rows="4"
+                placeholder="student_ref,attendance,participation,quiz1,quiz2,midterm,final&#10;A001,8,9,75,80,63,&#10;A002,9,8,90,85,70,"
+              ></textarea>
+            </label>
+            <button
+              id="import-scores"
+              type="button"
+              class="button secondary"
+              data-i18n="importScores"
+            ></button>
+          </div>
+
+          <p id="gradebook-error" class="error" role="alert"></p>
+          <button
+            class="button primary"
+            type="submit"
+            data-i18n="saveGradebook"
+          ></button>
+        </form>
+
+        <div class="gradebook-browse">
+          <form id="gradebook-search-form" class="search-grid">
+            <label
+              ><span data-i18n="academicYear"></span
+              ><input name="academic_year" /></label
+            ><label
+              ><span data-i18n="departmentName"></span
+              ><input name="department_name" /></label
+            ><label
+              ><span data-i18n="classGroup"></span
+              ><input name="class_group" /></label
+            ><label
+              ><span data-i18n="classLabel"></span
+              ><input name="class_label" /></label
+            ><label
+              ><span data-i18n="courseName"></span
+              ><input name="course_name" /></label
+            ><label
+              ><span data-i18n="studentRef"></span
+              ><input name="student_ref" /></label
+            ><button
+              class="button primary compact"
+              type="submit"
+              data-i18n="searchGradebooks"
+            ></button>
+          </form>
+          <div id="gradebook-list" class="record-list"></div>
+        </div>
+
+        <div class="section-label" data-i18n="gradebookTable"></div>
+        <div class="table-wrap">
+          <table id="gradebook-table" class="gradebook-table"></table>
+        </div>
+        <article class="student-progress">
+          <h3 data-i18n="studentProgressTitle"></h3>
+          <div id="student-progress">
+            <p data-i18n="selectStudentProgress"></p>
+          </div>
+        </article>
+      </section>
+
       <form id="grade-form" class="workspace inactive requires-auth">
         <section class="panel input-panel">
           <div class="panel-heading">
             <div>
-              <span class="step">02</span>
+              <span class="step">03</span>
               <h2 data-i18n="studentScores"></h2>
             </div>
           </div>
@@ -429,7 +623,7 @@
         <section class="panel result-panel">
           <div class="panel-heading">
             <div>
-              <span class="step">03</span>
+              <span class="step">04</span>
               <h2 data-i18n="resultTitle"></h2>
             </div>
             <div
@@ -516,7 +710,7 @@
       <section class="panel records-panel requires-auth">
         <div class="panel-heading">
           <div>
-            <span class="step">04</span>
+            <span class="step">05</span>
             <h2 data-i18n="savedRecords"></h2>
           </div>
           <a
@@ -586,7 +780,16 @@
             ><label
               >Course ID<input name="course_id" form="search-form" /></label
             ><label
-              >Assignment ID<input name="assignment_id" form="search-form"
+              >Assignment ID<input
+                name="assignment_id"
+                form="search-form" /></label
+            ><label
+              >Component ID<input
+                name="component_id"
+                form="search-form" /></label
+            ><label
+              ><span data-i18n="componentName"></span
+              ><input name="component_name" form="search-form"
             /></label>
           </div>
         </details>

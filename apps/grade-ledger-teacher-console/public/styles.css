@@ -173,12 +173,16 @@ body.password-required .admin-panel {
   font-size: 12px;
 }
 .policy-panel,
+.gradebook-panel,
 .input-panel,
 .result-panel,
 .records-panel {
   padding: 24px;
 }
 .policy-panel {
+  margin-top: 18px;
+}
+.gradebook-panel {
   margin-top: 18px;
 }
 .panel-heading {
@@ -302,6 +306,129 @@ h4 {
   font-size: 10px;
   font-weight: 800;
   text-transform: uppercase;
+}
+.component-row,
+.component-header {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr 140px 110px 100px 130px 1fr 42px;
+  gap: 8px;
+}
+.component-row {
+  margin-bottom: 8px;
+}
+.component-header,
+.roster-header {
+  padding: 0 8px 7px;
+  color: #76817b;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.flow-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 20px;
+}
+.flow-strip span {
+  border: 1px solid #c8d2cc;
+  background: #fff;
+  padding: 7px 9px;
+  color: #526058;
+  font-size: 11px;
+  font-weight: 750;
+}
+.tronclass-copy {
+  border-left: 4px solid #267552;
+  background: #edf7f0;
+  padding: 10px 12px;
+  color: #285841;
+}
+.roster-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+}
+.roster-row,
+.roster-header {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr 42px;
+  gap: 8px;
+}
+.roster-row {
+  margin-bottom: 8px;
+}
+.gradebook-browse {
+  margin-top: 20px;
+  border-top: 1px solid #d6ddd8;
+  padding-top: 18px;
+}
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid #ccd4ce;
+  background: #fff;
+}
+.gradebook-table {
+  width: 100%;
+  min-width: 1100px;
+  border-collapse: collapse;
+}
+.gradebook-table th,
+.gradebook-table td {
+  border-bottom: 1px solid #e1e5e2;
+  padding: 8px;
+  text-align: left;
+  vertical-align: middle;
+}
+.gradebook-table th {
+  background: #f1f4f1;
+  color: #5b6760;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.gradebook-table input {
+  min-width: 80px;
+  padding: 7px 8px;
+}
+.gradebook-table .button {
+  white-space: nowrap;
+}
+.student-progress {
+  margin-top: 16px;
+  border: 1px solid #d2d8d4;
+  background: #fff;
+  padding: 14px;
+}
+.progress-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(120px, 1fr));
+  gap: 10px;
+}
+.progress-grid div {
+  border: 1px solid #d8ded9;
+  background: #f8faf7;
+  padding: 10px;
+}
+.progress-grid span {
+  display: block;
+  color: #6f7b74;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.progress-grid strong {
+  display: block;
+  margin-top: 6px;
+  font-size: 18px;
+}
+.component-breakdown {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  color: #445149;
+  font-size: 13px;
+  line-height: 1.6;
 }
 .score-header,
 .score-row {
@@ -706,6 +833,7 @@ pre {
     padding-top: 22px;
   }
   .policy-panel,
+  .gradebook-panel,
   .input-panel,
   .result-panel,
   .records-panel {
@@ -718,6 +846,9 @@ pre {
   .threshold-grid,
   .identity-grid,
   .two-grid,
+  .component-row,
+  .component-header,
+  .roster-tools,
   .search-grid {
     grid-template-columns: 1fr;
   }
@@ -728,6 +859,10 @@ pre {
     grid-column: 1/-1;
   }
   .policy-item-header {
+    display: none;
+  }
+  .component-header,
+  .roster-header {
     display: none;
   }
   .policy-picker,

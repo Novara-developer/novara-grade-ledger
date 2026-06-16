@@ -23,6 +23,22 @@ import {
   searchRecords,
 } from "../apps/grade-ledger-teacher-console/localStore";
 import {
+  calculateGradebookRow,
+  gradeComponentWeightTotal,
+  gradebookMetadata,
+  gradebookRowToTeacherInput,
+  gradebookToCsv,
+  linkGradebookRecord,
+  listGradebooks,
+  parseScorePaste,
+  parseRosterPaste,
+  remainingWeight,
+  requiredRemainingScore,
+  saveGradebook,
+  searchGradebooks,
+  type Gradebook,
+} from "../apps/grade-ledger-teacher-console/gradebookStore";
+import {
   ARTIFACT_LABELS,
   INITIAL_VERIFICATION_COPY,
   verificationLabel,
@@ -157,6 +173,15 @@ assert(
     verificationLabel("en", "MISMATCH") === "Rule inconsistency detected" &&
     verificationLabel("zh-TW", "UNVERIFIABLE") === "無法確認",
   "language verification labels must map without exposing raw status as primary copy"
+);
+const teacherConsoleAppSource = readFileSync(
+  "apps/grade-ledger-teacher-console/public/app.js",
+  "utf8"
+);
+assert(
+  !teacherConsoleAppSource.includes("formObject(event.currentTarget)") &&
+    !teacherConsoleAppSource.includes("event.currentTarget.reset()"),
+  "async auth submit handlers must avoid using event.currentTarget after await"
 );
 
 const storeRoot = mkdtempSync(join(tmpdir(), "novara-teacher-console-"));
@@ -312,8 +337,206 @@ assert(
   ).attendance.absent_classes === 2,
   "attendance facts must be written to local sidecar metadata"
 );
+const gradebookComponents = [
+  {
+    component_id: "ATTENDANCE",
+    component_name: "Attendance",
+    component_type: "attendance" as const,
+    max_score: 100,
+    weight: 10,
+    status: "active" as const,
+    due_label: "",
+    event_label: "",
+    teacher_note: "",
+  },
+  {
+    component_id: "QUIZ-1",
+    component_name: "Quiz 1",
+    component_type: "quiz" as const,
+    max_score: 100,
+    weight: 30,
+    status: "active" as const,
+    due_label: "",
+    event_label: "",
+    teacher_note: "",
+  },
+  {
+    component_id: "FINAL",
+    component_name: "Final",
+    component_type: "final" as const,
+    max_score: 100,
+    weight: 60,
+    status: "unsubmitted" as const,
+    due_label: "",
+    event_label: "",
+    teacher_note: "",
+  },
+];
 assert(
-  readRecordIndex(storeRoot).length === 2,
+  gradeComponentWeightTotal(gradebookComponents) === 100 &&
+    gradeComponentWeightTotal([
+      ...gradebookComponents,
+      { ...gradebookComponents[0], component_id: "EXTRA", weight: 5 },
+    ]) === 105,
+  "grade component weight total must be calculated without rejecting non-100 totals"
+);
+const roster = parseRosterPaste(
+  "student_ref,student_display_name\nA001,Student One\nA002,Student Two"
+);
+assert(
+  roster.length === 2 &&
+    roster[0].student_ref === "A001" &&
+    roster[1].student_display_name === "Student Two",
+  "roster paste parsing must accept student_ref,student_display_name lines"
+);
+const tabRoster = parseRosterPaste("A003\tStudent Three\nA004\tStudent Four");
+assert(
+  tabRoster.length === 2 &&
+    tabRoster[0].student_ref === "A003" &&
+    tabRoster[1].student_display_name === "Student Four",
+  "roster paste parsing must accept tab-separated spreadsheet lines"
+);
+const calculatedGradebookRow = calculateGradebookRow(
+  {
+    student_ref: "A001",
+    component_scores: [
+      {
+        component_id: "ATTENDANCE",
+        raw_score: 100,
+        max_score: 100,
+        submitted: true,
+        late_days: 0,
+        teacher_note: "",
+      },
+      {
+        component_id: "QUIZ-1",
+        raw_score: 80,
+        max_score: 100,
+        submitted: true,
+        late_days: 0,
+        teacher_note: "",
+      },
+    ],
+    attendance: { total_classes: 15, absent_classes: 1 },
+    manual_adjustment: 1,
+    current_score: 0,
+    current_weight_completed: 0,
+    projected_final_score_if_missing_zero: 0,
+    verification_status: "not_generated",
+  },
+  gradebookComponents
+);
+assert(
+  calculatedGradebookRow.current_score === 35 &&
+    calculatedGradebookRow.current_weight_completed === 40 &&
+    calculatedGradebookRow.projected_final_score_if_missing_zero === 35,
+  "gradebook row current score, completed weight, and zero-missing projection must calculate"
+);
+assert(
+  remainingWeight(calculatedGradebookRow) === 60,
+  "gradebook row remaining weight must calculate from completed weight"
+);
+assert(
+  requiredRemainingScore(63, 30, 80) === 56.67,
+  "required remaining score helper must calculate target average"
+);
+const gradebook: Gradebook = saveGradebook(
+  {
+    profile: {
+      gradebook_id: "GB-2026-HUM-A-WRITING",
+      owner_teacher_id: teacher.teacher_id,
+      owner_teacher_display_name: teacher.display_name,
+      academic_year: "2026",
+      grade_year: "1",
+      department_id: "HUM",
+      department_name: "Humanities",
+      class_group: "A",
+      class_label: "Year 1 Class A",
+      course_id: ownedProfile.course_id,
+      course_name: ownedProfile.course_name,
+      subject_name: ownedProfile.subject_name,
+      policy_profile_id: ownedProfile.profile_id,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    },
+    components: gradebookComponents,
+    roster,
+    rows: [calculatedGradebookRow],
+  },
+  storeRoot
+);
+const scorePaste = parseScorePaste(
+  "student_ref,attendance,quiz1,final\nA001,8,75,\nA002,9,90,88",
+  gradebook
+);
+const a001ScorePasteRow = scorePaste.rows.find(
+  row => row.student_ref === "A001"
+)!;
+const a001FinalScore = a001ScorePasteRow.component_scores.find(
+  score => score.component_id === "FINAL"
+)!;
+assert(
+  scorePaste.unknown_student_refs.length === 0 &&
+    scorePaste.unknown_component_names.length === 0 &&
+    a001FinalScore.raw_score === null &&
+    a001FinalScore.submitted === false,
+  "CSV score paste import must leave missing final exam blank and unsubmitted"
+);
+assert(
+  gradebookToCsv({
+    ...gradebook,
+    rows: scorePaste.rows,
+  }).includes("remaining_weight"),
+  "gradebook CSV export must include score and progress columns"
+);
+assert(
+  listGradebooks(storeRoot).length === 1 &&
+    searchGradebooks(listGradebooks(storeRoot), {
+      class_group: "A",
+      student_ref: "A001",
+      component_name: "Quiz",
+    }).length === 1,
+  "gradebook index search must filter by class, student, and component"
+);
+const gradebookReceiptResult = buildTeacherConsoleResult(
+  gradebookRowToTeacherInput(
+    gradebook,
+    gradebook.rows[0],
+    ownedProfile,
+    teacher.teacher_id
+  )
+);
+const gradebookRecord = saveRecord(
+  gradebookReceiptResult,
+  verificationLabel("en", gradebookReceiptResult.verification.result),
+  storeRoot,
+  { teacher_id: teacher.teacher_id, display_name: teacher.display_name },
+  gradebookMetadata(gradebook, gradebook.rows[0])
+);
+const linkedGradebook = linkGradebookRecord(
+  gradebook,
+  gradebook.rows[0].student_ref,
+  gradebookRecord,
+  storeRoot
+);
+assert(
+  linkedGradebook.rows[0].linked_record_id === gradebookRecord.record_id &&
+    linkedGradebook.rows[0].verification_status === "receipt_generated",
+  "generated gradebook row record must link record_id back to the row"
+);
+const gradebookLocalMetadata = JSON.parse(
+  readFileSync(
+    join(storeRoot, gradebookRecord.artifact_paths.local_metadata_path!),
+    "utf8"
+  )
+);
+assert(
+  gradebookLocalMetadata.gradebook_components.length === 3 &&
+    gradebookLocalMetadata.receipt_scope.includes("does not prove final grade"),
+  "local metadata must include gradebook components and safe receipt scope"
+);
+assert(
+  readRecordIndex(storeRoot).length === 3,
   "record save must create index.json"
 );
 assert(
@@ -325,6 +548,14 @@ assert(
     verification_result: "MATCH",
   }).length === 1,
   "record index search must filter saved records"
+);
+assert(
+  searchRecords(readRecordIndex(storeRoot), {
+    student_ref: "A001",
+    component_id: "FINAL",
+    component_name: "Final",
+  }).length === 1,
+  "saved record search must find gradebook row receipts by student and component"
 );
 assert(
   searchRecords(readRecordIndex(storeRoot), { query: "not-present" }).length ===

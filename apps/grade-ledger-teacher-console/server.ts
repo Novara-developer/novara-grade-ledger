@@ -24,6 +24,22 @@ import {
   searchRecords,
 } from "./localStore";
 import {
+  canAccessGradebook,
+  calculateGradebookRow,
+  getGradebook,
+  gradebookMetadata,
+  gradebookRowToTeacherInput,
+  gradebookToCsv,
+  gradebooksVisibleTo,
+  linkGradebookRecord,
+  listGradebooks,
+  parseScorePaste,
+  parseRosterPaste,
+  saveGradebook,
+  searchGradebooks,
+  type Gradebook,
+} from "./gradebookStore";
+import {
   authenticateTeacher,
   changeTeacherPassword,
   createSession,
@@ -110,6 +126,50 @@ function canAccessPolicy(
   return (
     teacher.role === "admin" || policy.owner_teacher_id === teacher.teacher_id
   );
+}
+
+function filtersFromQuery(
+  request: Request
+): Record<string, string | undefined> {
+  return Object.fromEntries(
+    Object.entries(request.query).map(([key, value]) => [
+      key,
+      typeof value === "string" ? value : undefined,
+    ])
+  );
+}
+
+function stampGradebookOwnership(
+  gradebook: Gradebook,
+  teacher: TeacherAccount,
+  existing?: Gradebook | null
+): Gradebook {
+  return {
+    ...gradebook,
+    profile: {
+      ...gradebook.profile,
+      owner_teacher_id:
+        existing?.profile.owner_teacher_id || teacher.teacher_id,
+      owner_teacher_display_name:
+        existing?.profile.owner_teacher_display_name || teacher.display_name,
+    },
+  };
+}
+
+function requireGradebookForTeacher(
+  request: Request,
+  response: Response,
+  teacher: TeacherAccount
+): Gradebook | null {
+  const gradebook = getGradebook(request.params.id);
+  if (
+    !gradebook ||
+    !canAccessGradebook(gradebook.profile, teacher.teacher_id, teacher.role)
+  ) {
+    response.status(404).json({ error: "Gradebook not found." });
+    return null;
+  }
+  return gradebook;
 }
 
 app.get("/api/session", (request, response) => {
@@ -294,6 +354,245 @@ app.post("/api/verify", (request, response) => {
         error instanceof Error ? error.message : "Invalid verification input.",
     });
   }
+});
+
+app.get("/api/gradebooks", (request, response) => {
+  const teacher = requireTeacher(request, response);
+  if (!teacher) return;
+  const filters = filtersFromQuery(request);
+  const visible = gradebooksVisibleTo(
+    listGradebooks(),
+    teacher.teacher_id,
+    teacher.role
+  );
+  response.json({ gradebooks: searchGradebooks(visible, filters) });
+});
+
+app.get("/api/gradebooks/:id", (request, response) => {
+  const teacher = requireTeacher(request, response);
+  if (!teacher) return;
+  const gradebook = requireGradebookForTeacher(request, response, teacher);
+  if (!gradebook) return;
+  response.json({ gradebook });
+});
+
+app.get("/api/gradebooks/:id/export", (request, response) => {
+  const teacher = requireTeacher(request, response);
+  if (!teacher) return;
+  const gradebook = requireGradebookForTeacher(request, response, teacher);
+  if (!gradebook) return;
+  response.setHeader("Content-Type", "text/csv; charset=utf-8");
+  response.setHeader(
+    "Content-Disposition",
+    `attachment; filename="${gradebook.profile.gradebook_id}.csv"`
+  );
+  response.send(gradebookToCsv(gradebook));
+});
+
+app.post("/api/gradebooks/parse-roster", (request, response) => {
+  if (!requireTeacher(request, response)) return;
+  response.json({ roster: parseRosterPaste(String(request.body?.text || "")) });
+});
+
+app.post("/api/gradebooks", (request, response) => {
+  const teacher = requireTeacher(request, response);
+  if (!teacher) return;
+  try {
+    const gradebook = request.body as Gradebook;
+    const existing = gradebook.profile?.gradebook_id
+      ? getGradebook(String(gradebook.profile.gradebook_id))
+      : null;
+    if (
+      existing &&
+      !canAccessGradebook(existing.profile, teacher.teacher_id, teacher.role)
+    )
+      return response
+        .status(409)
+        .json({ error: "Gradebook ID is already in use." });
+    const policy = getPolicy(
+      String(gradebook.profile?.policy_profile_id || "")
+    );
+    if (!policy || !canAccessPolicy(teacher, policy))
+      return response.status(404).json({ error: "Policy profile not found." });
+    const stamped = stampGradebookOwnership(gradebook, teacher, existing);
+    const saved = saveGradebook({
+      ...stamped,
+      rows: (stamped.rows || []).map(row =>
+        calculateGradebookRow(row, stamped.components || [])
+      ),
+    });
+    response.status(201).json({ gradebook: saved });
+  } catch (error) {
+    response.status(400).json({
+      error:
+        error instanceof Error ? error.message : "Unable to save gradebook.",
+    });
+  }
+});
+
+app.post("/api/gradebooks/:id/roster", (request, response) => {
+  const teacher = requireTeacher(request, response);
+  if (!teacher) return;
+  try {
+    const gradebook = requireGradebookForTeacher(request, response, teacher);
+    if (!gradebook) return;
+    const roster = Array.isArray(request.body?.roster)
+      ? request.body.roster
+      : parseRosterPaste(String(request.body?.text || ""));
+    const saved = saveGradebook(
+      stampGradebookOwnership(
+        {
+          ...gradebook,
+          roster,
+        },
+        teacher,
+        gradebook
+      )
+    );
+    response.status(201).json({ gradebook: saved });
+  } catch (error) {
+    response.status(400).json({
+      error:
+        error instanceof Error ? error.message : "Unable to update roster.",
+    });
+  }
+});
+
+app.post("/api/gradebooks/:id/components", (request, response) => {
+  const teacher = requireTeacher(request, response);
+  if (!teacher) return;
+  try {
+    const gradebook = requireGradebookForTeacher(request, response, teacher);
+    if (!gradebook) return;
+    const saved = saveGradebook(
+      stampGradebookOwnership(
+        {
+          ...gradebook,
+          components: Array.isArray(request.body?.components)
+            ? request.body.components
+            : gradebook.components,
+        },
+        teacher,
+        gradebook
+      )
+    );
+    response.status(201).json({ gradebook: saved });
+  } catch (error) {
+    response.status(400).json({
+      error:
+        error instanceof Error ? error.message : "Unable to update components.",
+    });
+  }
+});
+
+app.post("/api/gradebooks/:id/scores", (request, response) => {
+  const teacher = requireTeacher(request, response);
+  if (!teacher) return;
+  try {
+    const gradebook = requireGradebookForTeacher(request, response, teacher);
+    if (!gradebook) return;
+    const parsed = request.body?.csv
+      ? parseScorePaste(String(request.body.csv), gradebook)
+      : null;
+    const rows = parsed
+      ? parsed.rows
+      : Array.isArray(request.body?.rows)
+        ? request.body.rows
+        : gradebook.rows;
+    const saved = saveGradebook(
+      stampGradebookOwnership(
+        {
+          ...gradebook,
+          rows: rows.map(row =>
+            calculateGradebookRow(row, gradebook.components)
+          ),
+        },
+        teacher,
+        gradebook
+      )
+    );
+    response.status(201).json({
+      gradebook: saved,
+      unknown_student_refs: parsed?.unknown_student_refs || [],
+      unknown_component_names: parsed?.unknown_component_names || [],
+    });
+  } catch (error) {
+    response.status(400).json({
+      error:
+        error instanceof Error ? error.message : "Unable to update scores.",
+    });
+  }
+});
+
+function generateGradebookRecord(
+  request: Request,
+  response: Response,
+  teacher: TeacherAccount
+): void {
+  try {
+    const gradebook = requireGradebookForTeacher(request, response, teacher);
+    if (!gradebook) return;
+    const policy = getPolicy(gradebook.profile.policy_profile_id);
+    if (!policy || !canAccessPolicy(teacher, policy)) {
+      response.status(404).json({ error: "Policy profile not found." });
+      return;
+    }
+    const studentRef = request.params.student_ref || request.params.studentRef;
+    const row = gradebook.rows.find(
+      candidate => candidate.student_ref === studentRef
+    );
+    if (!row) {
+      response.status(404).json({ error: "Student row not found." });
+      return;
+    }
+    const input = gradebookRowToTeacherInput(
+      gradebook,
+      row,
+      policy,
+      teacher.teacher_id
+    );
+    const result = buildTeacherConsoleResult(input);
+    const language =
+      request.body?.language === "en" || request.body?.language === "zh-TW"
+        ? request.body.language
+        : "ja";
+    const record = saveRecord(
+      result,
+      verificationLabel(language, result.verification.result),
+      STORE_ROOT,
+      { teacher_id: teacher.teacher_id, display_name: teacher.display_name },
+      gradebookMetadata(gradebook, row)
+    );
+    const updatedGradebook = linkGradebookRecord(
+      gradebook,
+      row.student_ref,
+      record,
+      STORE_ROOT
+    );
+    response.status(201).json({ result, record, gradebook: updatedGradebook });
+  } catch (error) {
+    response.status(400).json({
+      error:
+        error instanceof Error
+          ? error.message
+          : "Unable to generate gradebook receipt.",
+    });
+  }
+}
+
+app.post(
+  "/api/gradebooks/:id/generate-record/:student_ref",
+  (request, response) => {
+    const teacher = requireTeacher(request, response);
+    if (!teacher) return;
+    generateGradebookRecord(request, response, teacher);
+  }
+);
+
+app.post("/api/gradebooks/:id/receipt/:studentRef", (request, response) => {
+  const teacher = requireTeacher(request, response);
+  if (!teacher) return;
+  generateGradebookRecord(request, response, teacher);
 });
 
 app.post("/api/records", (request, response) => {

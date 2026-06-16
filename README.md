@@ -150,6 +150,29 @@ v0.1.5 receipt generation and verifier semantics. v0.1.8 adds teacher-defined
 policy profiles, local student records, index search, and a visible language
 selector for Japanese, English, and Traditional Chinese.
 
+## v0.2.0 Gradebook Ledger Phase 1
+
+v0.2.0 starts the class-level Gradebook Ledger layer on top of the existing
+per-student Receipt flow. Teachers can create or select a class/course policy,
+build a roster, define grade components such as attendance, participation,
+quizzes, midterm, final exam, assignments, penalties, and adjustments, enter
+scores in a class table, browse gradebooks by academic year, department, class,
+course, component, or student, and generate an individual Receipt from a
+gradebook row.
+
+Gradebook row Receipts preserve the v0.1.5 receipt/verifier semantics. In Phase
+1, the Receipt records the current aggregate score, while the full class
+component breakdown is stored locally in `local_metadata.json`. The Receipt is
+evidence of the recorded calculation path, not proof that a final grade is
+correct.
+
+TRONClassは授業管理・教材・課題・点数表示のLMSです。
+NovaraはTRONClassを置き換えるものではありません。
+Novaraは、点数の理由、計算過程、欠席・遅延・手動調整の影響を、先生と学生が確認しやすい形で記録する補助レイヤーです。
+
+TRONClassは点数を見る場所。
+Novaraは点数の理由と現在地を確認する場所。
+
 ```bash
 npm run console:grade:v0.1.5
 ```
@@ -175,6 +198,7 @@ All console data remains on the local machine under:
 
 ```text
 out/teacher-console-store/policies/
+out/teacher-console-store/gradebooks/
 out/teacher-console-store/records/
 out/teacher-console-store/index.json
 ```
