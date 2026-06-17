@@ -645,6 +645,42 @@ input[readonly] {
   color: #267552;
   font-size: 13px;
 }
+.warning-line {
+  min-height: 18px;
+  color: #8a5a00;
+  font-size: 13px;
+}
+.finalization-result {
+  margin: 18px 0;
+  border: 1px solid #ccd4ce;
+  background: #fff;
+  padding: 16px;
+}
+.finalization-result h3 {
+  margin: 0 0 12px;
+}
+.hash-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.hash-grid div {
+  border: 1px solid #d6ddd8;
+  padding: 10px;
+}
+.hash-grid span {
+  display: block;
+  margin-bottom: 6px;
+  color: #6f7b74;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.hash-grid code {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+}
 .metric-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

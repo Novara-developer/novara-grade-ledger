@@ -26,7 +26,9 @@ import {
 import {
   canAccessGradebook,
   calculateGradebookRow,
+  finalizeGradebook,
   getGradebook,
+  gradebookFinalizationStatus,
   gradebookMetadata,
   gradebookRowToTeacherInput,
   gradebookToCsv,
@@ -36,6 +38,7 @@ import {
   parseScorePaste,
   parseRosterPaste,
   saveGradebook,
+  saveGradebookWithLedger,
   searchGradebooks,
   type Gradebook,
 } from "./gradebookStore";
@@ -442,12 +445,17 @@ app.post("/api/gradebooks", (request, response) => {
     if (!policy || !canAccessPolicy(teacher, policy))
       return response.status(404).json({ error: "Policy profile not found." });
     const stamped = stampGradebookOwnership(gradebook, teacher, existing);
-    const saved = saveGradebook({
-      ...stamped,
-      rows: (stamped.rows || []).map(row =>
-        calculateGradebookRow(row, stamped.components || [])
-      ),
-    });
+    const saved = saveGradebookWithLedger(
+      {
+        ...stamped,
+        rows: (stamped.rows || []).map(row =>
+          calculateGradebookRow(row, stamped.components || [])
+        ),
+      },
+      teacher,
+      STORE_ROOT,
+      "gradebook_saved"
+    );
     response.status(201).json({ gradebook: saved });
   } catch (error) {
     response.status(400).json({
@@ -466,7 +474,7 @@ app.post("/api/gradebooks/:id/roster", (request, response) => {
     const roster = Array.isArray(request.body?.roster)
       ? request.body.roster
       : parseRosterPaste(String(request.body?.text || ""));
-    const saved = saveGradebook(
+    const saved = saveGradebookWithLedger(
       stampGradebookOwnership(
         {
           ...gradebook,
@@ -474,7 +482,10 @@ app.post("/api/gradebooks/:id/roster", (request, response) => {
         },
         teacher,
         gradebook
-      )
+      ),
+      teacher,
+      STORE_ROOT,
+      "roster_updated"
     );
     response.status(201).json({ gradebook: saved });
   } catch (error) {
@@ -491,7 +502,7 @@ app.post("/api/gradebooks/:id/components", (request, response) => {
   try {
     const gradebook = requireGradebookForTeacher(request, response, teacher);
     if (!gradebook) return;
-    const saved = saveGradebook(
+    const saved = saveGradebookWithLedger(
       stampGradebookOwnership(
         {
           ...gradebook,
@@ -501,7 +512,10 @@ app.post("/api/gradebooks/:id/components", (request, response) => {
         },
         teacher,
         gradebook
-      )
+      ),
+      teacher,
+      STORE_ROOT,
+      "components_updated"
     );
     response.status(201).json({ gradebook: saved });
   } catch (error) {
@@ -526,7 +540,7 @@ app.post("/api/gradebooks/:id/scores", (request, response) => {
       : Array.isArray(request.body?.rows)
         ? request.body.rows
         : gradebook.rows;
-    const saved = saveGradebook(
+    const saved = saveGradebookWithLedger(
       stampGradebookOwnership(
         {
           ...gradebook,
@@ -536,7 +550,10 @@ app.post("/api/gradebooks/:id/scores", (request, response) => {
         },
         teacher,
         gradebook
-      )
+      ),
+      teacher,
+      STORE_ROOT,
+      request.body?.csv ? "score_csv_imported" : "scores_updated"
     );
     response.status(201).json({
       gradebook: saved,
@@ -549,6 +566,33 @@ app.post("/api/gradebooks/:id/scores", (request, response) => {
         error instanceof Error ? error.message : "Unable to update scores.",
     });
   }
+});
+
+app.post("/api/gradebooks/:id/finalize", (request, response) => {
+  const teacher = requireTeacher(request, response);
+  if (!teacher) return;
+  try {
+    const gradebook = requireGradebookForTeacher(request, response, teacher);
+    if (!gradebook) return;
+    const finalization = finalizeGradebook(gradebook, teacher);
+    response.status(201).json({
+      finalization,
+      status: gradebookFinalizationStatus(gradebook),
+    });
+  } catch (error) {
+    response.status(400).json({
+      error:
+        error instanceof Error ? error.message : "Unable to finalize gradebook.",
+    });
+  }
+});
+
+app.get("/api/gradebooks/:id/finalization-status", (request, response) => {
+  const teacher = requireTeacher(request, response);
+  if (!teacher) return;
+  const gradebook = requireGradebookForTeacher(request, response, teacher);
+  if (!gradebook) return;
+  response.json(gradebookFinalizationStatus(gradebook));
 });
 
 function generateGradebookRecord(
@@ -594,7 +638,8 @@ function generateGradebookRecord(
       gradebook,
       row.student_ref,
       record,
-      STORE_ROOT
+      STORE_ROOT,
+      teacher
     );
     response.status(201).json({ result, record, gradebook: updatedGradebook });
   } catch (error) {

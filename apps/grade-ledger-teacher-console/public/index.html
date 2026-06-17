@@ -11,7 +11,7 @@
     <main class="shell">
       <header class="hero">
         <div>
-          <p class="eyebrow">NOVARA GRADE LEDGER / v0.1.9</p>
+          <p class="eyebrow">NOVARA GRADE LEDGER / v0.2.2</p>
           <h1 data-i18n="title">Teacher Console</h1>
           <p class="lede" data-i18n="lede"></p>
         </div>
@@ -528,12 +528,35 @@
           </div>
 
           <p id="gradebook-error" class="error" role="alert"></p>
+          <p
+            id="gradebook-finalization-warning"
+            class="warning-line"
+            hidden
+          ></p>
           <button
             class="button primary"
             type="submit"
             data-i18n="saveGradebook"
           ></button>
+          <button
+            id="finalize-gradebook"
+            class="button secondary"
+            type="button"
+            data-i18n="finalizeGradebook"
+          ></button>
+          <button
+            id="verify-gradebook-finalization"
+            class="button secondary"
+            type="button"
+            data-i18n="verifyFinalizedState"
+          ></button>
         </form>
+
+        <article
+          id="gradebook-finalization-result"
+          class="finalization-result"
+          hidden
+        ></article>
 
         <div class="gradebook-browse">
           <form id="gradebook-search-form" class="search-grid">

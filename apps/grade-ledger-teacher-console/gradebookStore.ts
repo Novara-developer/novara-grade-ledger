@@ -1,4 +1,5 @@
 import {
+  appendFileSync,
   mkdirSync,
   readFileSync,
   readdirSync,
@@ -6,6 +7,7 @@ import {
   writeFileSync,
 } from "fs";
 import { join } from "path";
+import { createHash, randomUUID } from "crypto";
 import type { PolicyProfile, TeacherConsoleInput } from "./gradeConsole";
 import { STORE_ROOT, safeId, type StudentRecord } from "./localStore";
 
@@ -98,6 +100,49 @@ export type Gradebook = {
   rows: GradebookScoreRow[];
 };
 
+export type GradebookFinalization = {
+  finalization_id: string;
+  gradebook_id: string;
+  created_at: string;
+  teacher_id: string;
+  teacher_display_name: string;
+  profile: GradebookProfile;
+  components: GradeComponent[];
+  roster: StudentRosterEntry[];
+  rows: GradebookScoreRow[];
+  canonical_hash: string;
+  status: "finalized";
+};
+
+export type GradebookFinalizationStatus = {
+  has_finalization: boolean;
+  latest_finalization_id: string | null;
+  finalized_at: string | null;
+  finalized_hash: string | null;
+  current_hash: string;
+  matches_finalized_snapshot: boolean;
+  status_label: "未確定" | "確定済み・一致" | "確定後変更あり";
+};
+
+export type GradebookLedgerEventType =
+  | "FINALIZED"
+  | "UPDATED_AFTER_FINALIZATION"
+  | "RECEIPT_GENERATED_AFTER_FINALIZATION";
+
+export type GradebookLedgerEntry = {
+  entry_id: string;
+  created_at: string;
+  teacher_id: string;
+  teacher_display_name: string;
+  gradebook_id: string;
+  event_type: GradebookLedgerEventType;
+  before_hash: string | null;
+  after_hash: string;
+  reason?: string;
+  previous_entry_hash: string | null;
+  entry_hash: string;
+};
+
 export type GradebookIndexEntry = GradebookProfile & {
   student_refs: string[];
   component_ids: string[];
@@ -116,6 +161,8 @@ function gradebookDirs(root = STORE_ROOT) {
   return {
     gradebooks: join(root, "gradebooks"),
     index: join(root, "gradebook-index.json"),
+    finalizations: join(root, "gradebook-finalizations"),
+    ledger: join(root, "gradebook-ledger"),
   };
 }
 
@@ -128,6 +175,8 @@ function writeJson(path: string, value: unknown): void {
 function ensureGradebookStore(root = STORE_ROOT): void {
   const paths = gradebookDirs(root);
   mkdirSync(paths.gradebooks, { recursive: true });
+  mkdirSync(paths.finalizations, { recursive: true });
+  mkdirSync(paths.ledger, { recursive: true });
   try {
     readFileSync(paths.index, "utf8");
   } catch {
@@ -137,6 +186,32 @@ function ensureGradebookStore(root = STORE_ROOT): void {
 
 function text(value: unknown, fallback = ""): string {
   return String(value ?? fallback).trim();
+}
+
+function sha256(value: string): string {
+  return createHash("sha256").update(value).digest("hex");
+}
+
+function canonicalJson(value: unknown): string {
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value))
+    return `[${value.map(item => canonicalJson(item)).join(",")}]`;
+  return `{${Object.keys(value as Record<string, unknown>)
+    .sort()
+    .map(key => `${JSON.stringify(key)}:${canonicalJson((value as Record<string, unknown>)[key])}`)
+    .join(",")}}`;
+}
+
+export function canonicalGradebookHash(gradebook: Gradebook): string {
+  const { updated_at: _updatedAt, ...profile } = gradebook.profile;
+  return sha256(
+    canonicalJson({
+      profile,
+      components: gradebook.components,
+      roster: gradebook.roster,
+      rows: gradebook.rows,
+    })
+  );
 }
 
 function finite(value: unknown, fallback = 0): number {
@@ -580,6 +655,177 @@ export function getGradebook(id: string, root = STORE_ROOT): Gradebook | null {
   }
 }
 
+function finalizationPath(
+  finalization: Pick<GradebookFinalization, "gradebook_id" | "finalization_id">,
+  root = STORE_ROOT
+): string {
+  return join(
+    gradebookDirs(root).finalizations,
+    `${safeId(finalization.gradebook_id)}-${safeId(finalization.finalization_id)}.json`
+  );
+}
+
+export function listGradebookFinalizations(
+  gradebookId: string,
+  root = STORE_ROOT
+): GradebookFinalization[] {
+  ensureGradebookStore(root);
+  const prefix = `${safeId(gradebookId)}-`;
+  return readdirSync(gradebookDirs(root).finalizations)
+    .filter(name => name.startsWith(prefix) && name.endsWith(".json"))
+    .map(
+      name =>
+        JSON.parse(
+          readFileSync(join(gradebookDirs(root).finalizations, name), "utf8")
+        ) as GradebookFinalization
+    )
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+export function latestGradebookFinalization(
+  gradebookId: string,
+  root = STORE_ROOT
+): GradebookFinalization | null {
+  return listGradebookFinalizations(gradebookId, root)[0] || null;
+}
+
+function previousLedgerHash(gradebookId: string, root = STORE_ROOT): string | null {
+  try {
+    const lines = readFileSync(
+      join(gradebookDirs(root).ledger, `${safeId(gradebookId)}.ndjson`),
+      "utf8"
+    )
+      .split(/\r?\n/)
+      .filter(Boolean);
+    if (!lines.length) return null;
+    return (JSON.parse(lines[lines.length - 1]) as GradebookLedgerEntry)
+      .entry_hash;
+  } catch {
+    return null;
+  }
+}
+
+export function appendGradebookLedgerEntry(
+  input: Omit<GradebookLedgerEntry, "entry_id" | "created_at" | "previous_entry_hash" | "entry_hash">,
+  root = STORE_ROOT
+): GradebookLedgerEntry {
+  ensureGradebookStore(root);
+  const entryCore = {
+    entry_id: randomUUID(),
+    created_at: new Date().toISOString(),
+    previous_entry_hash: previousLedgerHash(input.gradebook_id, root),
+    ...input,
+  };
+  const entry = {
+    ...entryCore,
+    entry_hash: sha256(canonicalJson(entryCore)),
+  };
+  appendFileSync(
+    join(gradebookDirs(root).ledger, `${safeId(input.gradebook_id)}.ndjson`),
+    `${JSON.stringify(entry)}\n`,
+    "utf8"
+  );
+  return entry;
+}
+
+export function finalizeGradebook(
+  gradebook: Gradebook,
+  teacher: { teacher_id: string; display_name: string },
+  root = STORE_ROOT
+): GradebookFinalization {
+  ensureGradebookStore(root);
+  const createdAt = new Date().toISOString();
+  const finalization: GradebookFinalization = {
+    finalization_id: safeId(`FIN-${createdAt}-${randomUUID()}`),
+    gradebook_id: gradebook.profile.gradebook_id,
+    created_at: createdAt,
+    teacher_id: teacher.teacher_id,
+    teacher_display_name: teacher.display_name,
+    profile: gradebook.profile,
+    components: gradebook.components,
+    roster: gradebook.roster,
+    rows: gradebook.rows,
+    canonical_hash: canonicalGradebookHash(gradebook),
+    status: "finalized",
+  };
+  writeJson(finalizationPath(finalization, root), finalization);
+  appendGradebookLedgerEntry(
+    {
+      teacher_id: teacher.teacher_id,
+      teacher_display_name: teacher.display_name,
+      gradebook_id: gradebook.profile.gradebook_id,
+      event_type: "FINALIZED",
+      before_hash: null,
+      after_hash: finalization.canonical_hash,
+    },
+    root
+  );
+  return finalization;
+}
+
+export function gradebookFinalizationStatus(
+  gradebook: Gradebook,
+  root = STORE_ROOT
+): GradebookFinalizationStatus {
+  const latest = latestGradebookFinalization(
+    gradebook.profile.gradebook_id,
+    root
+  );
+  const currentHash = canonicalGradebookHash(gradebook);
+  if (!latest) {
+    return {
+      has_finalization: false,
+      latest_finalization_id: null,
+      finalized_at: null,
+      finalized_hash: null,
+      current_hash: currentHash,
+      matches_finalized_snapshot: false,
+      status_label: "未確定",
+    };
+  }
+  const matches = currentHash === latest.canonical_hash;
+  return {
+    has_finalization: true,
+    latest_finalization_id: latest.finalization_id,
+    finalized_at: latest.created_at,
+    finalized_hash: latest.canonical_hash,
+    current_hash: currentHash,
+    matches_finalized_snapshot: matches,
+    status_label: matches ? "確定済み・一致" : "確定後変更あり",
+  };
+}
+
+export function saveGradebookWithLedger(
+  gradebook: Gradebook,
+  teacher: { teacher_id: string; display_name: string },
+  root = STORE_ROOT,
+  reason?: string
+): Gradebook {
+  const before = gradebook.profile?.gradebook_id
+    ? getGradebook(String(gradebook.profile.gradebook_id), root)
+    : null;
+  const beforeHash = before ? canonicalGradebookHash(before) : null;
+  const saved = saveGradebook(gradebook, root);
+  if (latestGradebookFinalization(saved.profile.gradebook_id, root)) {
+    const afterHash = canonicalGradebookHash(saved);
+    if (beforeHash !== afterHash) {
+      appendGradebookLedgerEntry(
+        {
+          teacher_id: teacher.teacher_id,
+          teacher_display_name: teacher.display_name,
+          gradebook_id: saved.profile.gradebook_id,
+          event_type: "UPDATED_AFTER_FINALIZATION",
+          before_hash: beforeHash,
+          after_hash: afterHash,
+          reason,
+        },
+        root
+      );
+    }
+  }
+  return saved;
+}
+
 export function gradebooksVisibleTo(
   gradebooks: GradebookIndexEntry[],
   teacherId: string,
@@ -714,8 +960,10 @@ export function linkGradebookRecord(
   gradebook: Gradebook,
   studentRef: string,
   record: StudentRecord,
-  root = STORE_ROOT
+  root = STORE_ROOT,
+  actor?: { teacher_id: string; display_name: string }
 ): Gradebook {
+  const beforeHash = canonicalGradebookHash(gradebook);
   const updated = {
     ...gradebook,
     rows: gradebook.rows.map(row =>
@@ -733,5 +981,19 @@ export function linkGradebookRecord(
         : row
     ),
   };
-  return saveGradebook(updated, root);
+  const saved = saveGradebook(updated, root);
+  if (actor && latestGradebookFinalization(saved.profile.gradebook_id, root)) {
+    appendGradebookLedgerEntry(
+      {
+        teacher_id: actor.teacher_id,
+        teacher_display_name: actor.display_name,
+        gradebook_id: saved.profile.gradebook_id,
+        event_type: "RECEIPT_GENERATED_AFTER_FINALIZATION",
+        before_hash: beforeHash,
+        after_hash: canonicalGradebookHash(saved),
+      },
+      root
+    );
+  }
+  return saved;
 }

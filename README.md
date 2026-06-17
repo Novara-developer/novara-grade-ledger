@@ -233,6 +233,28 @@ Open `http://127.0.0.1:4175`, then:
 8. Explain the TRONClass difference.
 9. Ask for teacher feedback.
 
+## v0.2.2 Gradebook Finalization
+
+v0.2.2 adds a teacher-facing finalization flow for class-wide gradebooks.
+**Finalize gradebook** creates a local snapshot of the gradebook profile,
+components, roster, and rows, then stores a deterministic canonical hash under
+`out/teacher-console-store/gradebook-finalizations/`.
+
+**Verify finalized state** compares the current gradebook hash with the latest
+finalized snapshot hash. If they differ, Novara reports a post-finalization
+change with the status label `確定後変更あり` and asks the teacher or reviewer to
+check the change history.
+
+Post-finalization saves and Receipt generation append local hash-chained ledger
+entries under `out/teacher-console-store/gradebook-ledger/`.
+
+TRONClassは点数を見る場所。
+Novaraは点数の理由を残し、確定後に変わったか検算する場所です。
+
+This is a local verification record, not a legal certificate. It does not
+guarantee grade correctness, fairness, or legal validity. It helps teachers and
+reviewers check whether the gradebook changed after finalization.
+
 Teacher feedback is stored locally as JSON under:
 
 ```text

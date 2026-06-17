@@ -194,6 +194,22 @@ const translations = {
     scoreImportDone: "得点CSVを取り込みました。",
     receiptGeneratedFromGradebook:
       "成績表の現在集計からReceiptを生成し、ローカル保存しました。",
+    finalizeGradebook: "成績表を確定",
+    verifyFinalizedState: "確定状態を検算",
+    gradebookFinalized: "成績表を確定しました。",
+    finalizedHash: "確定ハッシュ",
+    currentHash: "現在ハッシュ",
+    finalizationResult: "検算結果",
+    finalizedEditWarning:
+      "この成績表はすでに確定されています。保存すると確定後変更として記録されます。",
+    finalizationMismatchExplanation:
+      "確定時点の成績表と現在の成績表が一致しません。確定後に変更があった可能性があります。変更履歴を確認してください。",
+    finalizationMatchExplanation:
+      "確定時点の成績表と現在の成績表は一致しています。",
+    finalizationMissingExplanation:
+      "この成績表はまだ確定されていません。",
+    localVerificationRecord:
+      "これは法的証明書ではなく、ローカル検算記録です。",
   },
   en: {
     title: "Teacher Console",
@@ -394,6 +410,21 @@ const translations = {
     scoreImportDone: "Score CSV imported.",
     receiptGeneratedFromGradebook:
       "Generated and saved a Receipt from the current gradebook aggregate.",
+    finalizeGradebook: "Finalize gradebook",
+    verifyFinalizedState: "Verify finalized state",
+    gradebookFinalized: "Gradebook finalized.",
+    finalizedHash: "Finalized hash",
+    currentHash: "Current hash",
+    finalizationResult: "Result",
+    finalizedEditWarning:
+      "This gradebook has already been finalized. Saving will be recorded as a post-finalization change.",
+    finalizationMismatchExplanation:
+      "The gradebook at finalization time and the current gradebook do not match. A change may have occurred after finalization. Check the change history.",
+    finalizationMatchExplanation:
+      "The current gradebook matches the finalized snapshot. This is a local verification record, not a legal certificate.",
+    finalizationMissingExplanation: "This gradebook has not been finalized yet.",
+    localVerificationRecord:
+      "This is a local verification record, not a legal certificate.",
   },
   "zh-TW": {
     title: "教師控制台",
@@ -584,6 +615,21 @@ const translations = {
     gradebookSaved: "成績表已保存在本機。",
     scoreImportDone: "分數 CSV 已匯入。",
     receiptGeneratedFromGradebook: "已依成績表目前彙總產生並保存 Receipt。",
+    finalizeGradebook: "確定成績表",
+    verifyFinalizedState: "檢算確定狀態",
+    gradebookFinalized: "成績表已確定。",
+    finalizedHash: "確定雜湊",
+    currentHash: "目前雜湊",
+    finalizationResult: "檢算結果",
+    finalizedEditWarning:
+      "此成績表已經確定。保存後將記錄為確定後變更。",
+    finalizationMismatchExplanation:
+      "確定時點的成績表與目前成績表不一致。確定後可能已有變更。請確認變更紀錄。",
+    finalizationMatchExplanation:
+      "目前成績表與確定快照一致。這是本機檢算紀錄，不是法律證書。",
+    finalizationMissingExplanation: "此成績表尚未確定。",
+    localVerificationRecord:
+      "This is a local verification record, not a legal certificate.",
   },
 };
 
@@ -635,6 +681,7 @@ let language = localStorage.getItem("novara-console-language") || "ja",
   activePolicy = null,
   activeGradebook = null,
   currentResult = null,
+  activeFinalizationStatus = null,
   defaultData = null,
   sessionTeacher = null,
   setupRequired = false;
@@ -691,6 +738,7 @@ function applyLanguage() {
     : renderInitialVerification();
   if (activePolicy) renderActivePolicy();
   if (activeGradebook) renderGradebookTable();
+  renderFinalizationStatus(activeFinalizationStatus);
   renderAuthState();
 }
 languageSelect.addEventListener("change", () => {
@@ -1126,6 +1174,7 @@ function gradebookFromForm() {
 
 function populateGradebook(gradebook) {
   activeGradebook = clone(gradebook);
+  activeFinalizationStatus = null;
   componentList.innerHTML = "";
   rosterList.innerHTML = "";
   [
@@ -1146,6 +1195,37 @@ function populateGradebook(gradebook) {
   gradebook.roster.forEach(rosterRow);
   renderWeightTotal();
   renderGradebookTable();
+  renderFinalizationStatus(null);
+  refreshGradebookFinalizationStatus().catch(() => {});
+}
+
+async function refreshGradebookFinalizationStatus() {
+  if (!activeGradebook?.profile?.gradebook_id) return null;
+  activeFinalizationStatus = await request(
+    `/api/gradebooks/${encodeURIComponent(activeGradebook.profile.gradebook_id)}/finalization-status`
+  );
+  renderFinalizationStatus(activeFinalizationStatus);
+  return activeFinalizationStatus;
+}
+
+function finalizationExplanation(status) {
+  if (!status?.has_finalization) return t("finalizationMissingExplanation");
+  return status.matches_finalized_snapshot
+    ? t("finalizationMatchExplanation")
+    : t("finalizationMismatchExplanation");
+}
+
+function renderFinalizationStatus(status) {
+  const warning = document.querySelector("#gradebook-finalization-warning");
+  const result = document.querySelector("#gradebook-finalization-result");
+  if (warning) {
+    warning.hidden = !status?.has_finalization;
+    warning.textContent = status?.has_finalization
+      ? t("finalizedEditWarning")
+      : "";
+  }
+  if (!result || result.hidden || !status) return;
+  result.innerHTML = `<h3>${esc(t("verifyFinalizedState"))}</h3><div class="hash-grid"><div><span>${esc(t("finalizedHash"))}</span><code>${esc(status.finalized_hash || "--")}</code></div><div><span>${esc(t("currentHash"))}</span><code>${esc(status.current_hash || "--")}</code></div><div><span>${esc(t("finalizationResult"))}</span><strong>${esc(status.status_label)}</strong></div></div><p>${esc(finalizationExplanation(status))}</p><p class="field-help">${esc(t("localVerificationRecord"))}</p>`;
 }
 
 function seedGradebookFromPolicy() {
@@ -1384,12 +1464,18 @@ async function loadGradebooks(selected) {
 async function saveGradebookFromUi(showStatus = true) {
   const status = document.querySelector("#gradebook-error");
   status.textContent = "";
+  if (activeFinalizationStatus?.has_finalization && showStatus) {
+    document.querySelector("#gradebook-finalization-warning").hidden = false;
+    document.querySelector("#gradebook-finalization-warning").textContent =
+      t("finalizedEditWarning");
+  }
   const { gradebook } = await request("/api/gradebooks", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(gradebookFromForm()),
   });
   populateGradebook(gradebook);
+  await refreshGradebookFinalizationStatus();
   await loadGradebooks(gradebook.profile.gradebook_id);
   if (showStatus) {
     status.className = "status-line";
@@ -1537,6 +1623,42 @@ document.querySelector("#import-scores").addEventListener("click", async () => {
     status.textContent = reason.message;
   }
 });
+document
+  .querySelector("#finalize-gradebook")
+  .addEventListener("click", async () => {
+    const status = document.querySelector("#gradebook-error");
+    status.textContent = "";
+    try {
+      const saved = await saveGradebookFromUi(false);
+      const { status: finalizationStatus } = await request(
+        `/api/gradebooks/${encodeURIComponent(saved.profile.gradebook_id)}/finalize`,
+        { method: "POST" }
+      );
+      activeFinalizationStatus = finalizationStatus;
+      const result = document.querySelector("#gradebook-finalization-result");
+      result.hidden = false;
+      renderFinalizationStatus(finalizationStatus);
+      status.className = "status-line";
+      status.textContent = t("gradebookFinalized");
+    } catch (reason) {
+      status.className = "error";
+      status.textContent = reason.message;
+    }
+  });
+document
+  .querySelector("#verify-gradebook-finalization")
+  .addEventListener("click", async () => {
+    const status = document.querySelector("#gradebook-error");
+    status.textContent = "";
+    try {
+      const result = document.querySelector("#gradebook-finalization-result");
+      result.hidden = false;
+      renderFinalizationStatus(await refreshGradebookFinalizationStatus());
+    } catch (reason) {
+      status.className = "error";
+      status.textContent = reason.message;
+    }
+  });
 gradebookForm.addEventListener("submit", async event => {
   event.preventDefault();
   const form = event.currentTarget;
