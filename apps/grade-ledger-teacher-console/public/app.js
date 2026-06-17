@@ -132,6 +132,16 @@ const translations = {
     tronclassItems: "教材・課題・点数表示 / 点数を見る場所",
     novaraItems:
       "点数の理由 / 現在地 / 残り必要点 / 欠席・遅延・手動調整の影響 / Receiptによる計算経路の保存",
+    investorDemoTitle: "Investor demo path",
+    investorDemoStep1: "デモ用クラスを作成",
+    investorDemoStep2: "成績表を確定",
+    investorDemoStep3: "確定状態を検算",
+    investorDemoStep4: "チェックポイントhashを外部保存",
+    investorDemoStep5: "点数を1つ変更して保存",
+    investorDemoStep6: "もう一度検算",
+    investorDemoStep7: "証拠パックを出力",
+    investorDemoPitch:
+      "TronClassは点数を見る場所。Novaraは点数の理由を残し、確定後に変わったか検算し、外部checkpointで逃げ道を減らす場所です。",
     savedGradebooks: "保存済み成績表",
     newGradebook: "新しい成績表",
     gradeComponents: "評価項目",
@@ -198,8 +208,21 @@ const translations = {
     verifyFinalizedState: "確定状態を検算",
     gradebookFinalized: "成績表を確定しました。",
     finalizedHash: "確定ハッシュ",
+    copyCheckpointHash: "チェックポイントhashをコピー",
+    checkpointSaveInstruction:
+      "Save this hash outside the receipt/gradebook folder.",
+    externalCheckpointHash: "外部チェックポイントhash",
+    trustStatus: "信頼境界",
+    checkpointMatches: "checkpoint一致",
     currentHash: "現在ハッシュ",
     finalizationResult: "検算結果",
+    exportEvidencePack: "証拠パックを出力",
+    evidencePackExported: "証拠パックを出力しました。",
+    ledgerChainStatus: "台帳チェーン status",
+    ledgerEventCount: "event count",
+    latestLedgerHash: "latest ledger hash",
+    explanation: "explanation",
+    hashCopied: "確定ハッシュをコピーしました。",
     finalizedEditWarning:
       "この成績表はすでに確定されています。保存すると確定後変更として記録されます。",
     finalizationMismatchExplanation:
@@ -210,6 +233,8 @@ const translations = {
       "この成績表はまだ確定されていません。",
     localVerificationRecord:
       "これは法的証明書ではなく、ローカル検算記録です。",
+    noExternalCheckpointWarning:
+      "外部チェックポイント未設定。これはローカル内の検算記録です。確定ハッシュを外部に保存すると、後からローカル履歴を書き換える余地を減らせます。",
   },
   en: {
     title: "Teacher Console",
@@ -347,6 +372,16 @@ const translations = {
     tronclassItems: "教材・課題・点数表示 / 点数を見る場所",
     novaraItems:
       "点数の理由 / 現在地 / 残り必要点 / 欠席・遅延・手動調整の影響 / Receiptによる計算経路の保存",
+    investorDemoTitle: "Investor demo path",
+    investorDemoStep1: "デモ用クラスを作成",
+    investorDemoStep2: "成績表を確定",
+    investorDemoStep3: "確定状態を検算",
+    investorDemoStep4: "チェックポイントhashを外部保存",
+    investorDemoStep5: "点数を1つ変更して保存",
+    investorDemoStep6: "もう一度検算",
+    investorDemoStep7: "証拠パックを出力",
+    investorDemoPitch:
+      "TronClassは点数を見る場所。Novaraは点数の理由を残し、確定後に変わったか検算し、外部checkpointで逃げ道を減らす場所です。",
     savedGradebooks: "Saved gradebooks",
     newGradebook: "New gradebook",
     gradeComponents: "Grade components",
@@ -414,8 +449,21 @@ const translations = {
     verifyFinalizedState: "Verify finalized state",
     gradebookFinalized: "Gradebook finalized.",
     finalizedHash: "Finalized hash",
+    copyCheckpointHash: "Copy checkpoint hash",
+    checkpointSaveInstruction:
+      "Save this hash outside the receipt/gradebook folder.",
+    externalCheckpointHash: "External checkpoint hash",
+    trustStatus: "Trust boundary",
+    checkpointMatches: "Checkpoint matches",
     currentHash: "Current hash",
     finalizationResult: "Result",
+    exportEvidencePack: "Export evidence pack",
+    evidencePackExported: "Evidence pack exported.",
+    ledgerChainStatus: "Ledger chain status",
+    ledgerEventCount: "event count",
+    latestLedgerHash: "latest ledger hash",
+    explanation: "explanation",
+    hashCopied: "Finalized hash copied.",
     finalizedEditWarning:
       "This gradebook has already been finalized. Saving will be recorded as a post-finalization change.",
     finalizationMismatchExplanation:
@@ -425,6 +473,8 @@ const translations = {
     finalizationMissingExplanation: "This gradebook has not been finalized yet.",
     localVerificationRecord:
       "This is a local verification record, not a legal certificate.",
+    noExternalCheckpointWarning:
+      "外部チェックポイント未設定。これはローカル内の検算記録です。確定ハッシュを外部に保存すると、後からローカル履歴を書き換える余地を減らせます。",
   },
   "zh-TW": {
     title: "教師控制台",
@@ -554,6 +604,16 @@ const translations = {
     tronclassItems: "教材・課題・点数表示 / 点数を見る場所",
     novaraItems:
       "点数の理由 / 現在地 / 残り必要点 / 欠席・遅延・手動調整の影響 / Receiptによる計算経路の保存",
+    investorDemoTitle: "Investor demo path",
+    investorDemoStep1: "デモ用クラスを作成",
+    investorDemoStep2: "成績表を確定",
+    investorDemoStep3: "確定状態を検算",
+    investorDemoStep4: "チェックポイントhashを外部保存",
+    investorDemoStep5: "点数を1つ変更して保存",
+    investorDemoStep6: "もう一度検算",
+    investorDemoStep7: "証拠パックを出力",
+    investorDemoPitch:
+      "TronClassは点数を見る場所。Novaraは点数の理由を残し、確定後に変わったか検算し、外部checkpointで逃げ道を減らす場所です。",
     savedGradebooks: "已保存成績表",
     newGradebook: "新增成績表",
     gradeComponents: "成績項目",
@@ -619,8 +679,21 @@ const translations = {
     verifyFinalizedState: "檢算確定狀態",
     gradebookFinalized: "成績表已確定。",
     finalizedHash: "確定雜湊",
+    copyCheckpointHash: "複製 checkpoint hash",
+    checkpointSaveInstruction:
+      "Save this hash outside the receipt/gradebook folder.",
+    externalCheckpointHash: "外部チェックポイントhash",
+    trustStatus: "信任邊界",
+    checkpointMatches: "checkpoint 一致",
     currentHash: "目前雜湊",
     finalizationResult: "檢算結果",
+    exportEvidencePack: "証拠パックを出力",
+    evidencePackExported: "證據包已輸出。",
+    ledgerChainStatus: "台帳チェーン status",
+    ledgerEventCount: "event count",
+    latestLedgerHash: "latest ledger hash",
+    explanation: "explanation",
+    hashCopied: "確定雜湊已複製。",
     finalizedEditWarning:
       "此成績表已經確定。保存後將記錄為確定後變更。",
     finalizationMismatchExplanation:
@@ -630,6 +703,8 @@ const translations = {
     finalizationMissingExplanation: "此成績表尚未確定。",
     localVerificationRecord:
       "This is a local verification record, not a legal certificate.",
+    noExternalCheckpointWarning:
+      "外部チェックポイント未設定。これはローカル内の検算記録です。確定ハッシュを外部に保存すると、後からローカル履歴を書き換える余地を減らせます。",
   },
 };
 
@@ -1201,11 +1276,23 @@ function populateGradebook(gradebook) {
 
 async function refreshGradebookFinalizationStatus() {
   if (!activeGradebook?.profile?.gradebook_id) return null;
+  const gradebookId = encodeURIComponent(activeGradebook.profile.gradebook_id);
+  const checkpointHash = getExternalCheckpointHash();
+  const checkpointQuery = checkpointHash
+    ? `?external_checkpoint_hash=${encodeURIComponent(checkpointHash)}`
+    : "";
   activeFinalizationStatus = await request(
-    `/api/gradebooks/${encodeURIComponent(activeGradebook.profile.gradebook_id)}/finalization-status`
+    `/api/gradebooks/${gradebookId}/finalization-status${checkpointQuery}`
   );
-  renderFinalizationStatus(activeFinalizationStatus);
+  const ledgerStatus = await request(`/api/gradebooks/${gradebookId}/ledger-status`);
+  renderFinalizationStatus(activeFinalizationStatus, ledgerStatus);
   return activeFinalizationStatus;
+}
+
+function getExternalCheckpointHash() {
+  return (
+    document.querySelector("#external-checkpoint-hash")?.value || ""
+  ).trim();
 }
 
 function finalizationExplanation(status) {
@@ -1215,7 +1302,7 @@ function finalizationExplanation(status) {
     : t("finalizationMismatchExplanation");
 }
 
-function renderFinalizationStatus(status) {
+function renderFinalizationStatus(status, ledgerStatus = null) {
   const warning = document.querySelector("#gradebook-finalization-warning");
   const result = document.querySelector("#gradebook-finalization-result");
   if (warning) {
@@ -1225,7 +1312,16 @@ function renderFinalizationStatus(status) {
       : "";
   }
   if (!result || result.hidden || !status) return;
-  result.innerHTML = `<h3>${esc(t("verifyFinalizedState"))}</h3><div class="hash-grid"><div><span>${esc(t("finalizedHash"))}</span><code>${esc(status.finalized_hash || "--")}</code></div><div><span>${esc(t("currentHash"))}</span><code>${esc(status.current_hash || "--")}</code></div><div><span>${esc(t("finalizationResult"))}</span><strong>${esc(status.status_label)}</strong></div></div><p>${esc(finalizationExplanation(status))}</p><p class="field-help">${esc(t("localVerificationRecord"))}</p>`;
+  const checkpointLine =
+    status.checkpoint_matches === undefined
+      ? "--"
+      : status.checkpoint_matches
+        ? "MATCH"
+        : "MISMATCH";
+  const ledgerHtml = ledgerStatus
+    ? `<h3>${esc(t("ledgerChainStatus"))}</h3><div class="hash-grid"><div><span>${esc(t("ledgerChainStatus"))}</span><strong>${esc(ledgerStatus.status)}</strong></div><div><span>${esc(t("ledgerEventCount"))}</span><strong>${esc(String(ledgerStatus.event_count))}</strong></div><div><span>${esc(t("latestLedgerHash"))}</span><code>${esc(ledgerStatus.latest_entry_hash || "--")}</code></div></div><p>${esc(ledgerStatus.explanation || "")}</p>`
+    : "";
+  result.innerHTML = `<h3>${esc(t("verifyFinalizedState"))}</h3><div class="hash-grid"><div><span>${esc(t("finalizedHash"))}</span><code>${esc(status.finalized_hash || "--")}</code></div><div><span>${esc(t("currentHash"))}</span><code>${esc(status.current_hash || "--")}</code></div><div><span>${esc(t("finalizationResult"))}</span><strong>${esc(status.status_label)}</strong></div><div><span>${esc(t("trustStatus"))}</span><strong>${esc(status.trust_status || "local_only")}</strong></div><div><span>${esc(t("checkpointMatches"))}</span><strong>${esc(checkpointLine)}</strong></div><div><span>${esc(t("externalCheckpointHash"))}</span><code>${esc(status.external_checkpoint_hash || "--")}</code></div></div><p>${esc(finalizationExplanation(status))}</p>${status.checkpoint_warning ? `<p class="warning-line">${esc(status.checkpoint_warning)}</p>` : ""}<p class="field-help">${esc(t("checkpointSaveInstruction"))}</p><button id="copy-checkpoint-hash" class="button secondary" type="button" ${status.finalized_hash ? "" : "disabled"}>${esc(t("copyCheckpointHash"))}</button><p class="field-help">${esc(t("localVerificationRecord"))}</p>${ledgerHtml}`;
 }
 
 function seedGradebookFromPolicy() {
@@ -1637,7 +1733,7 @@ document
       activeFinalizationStatus = finalizationStatus;
       const result = document.querySelector("#gradebook-finalization-result");
       result.hidden = false;
-      renderFinalizationStatus(finalizationStatus);
+      await refreshGradebookFinalizationStatus();
       status.className = "status-line";
       status.textContent = t("gradebookFinalized");
     } catch (reason) {
@@ -1659,6 +1755,34 @@ document
       status.textContent = reason.message;
     }
   });
+document
+  .querySelector("#export-evidence-pack")
+  .addEventListener("click", async () => {
+    const status = document.querySelector("#gradebook-error");
+    status.textContent = "";
+    try {
+      const saved = await saveGradebookFromUi(false);
+      const checkpointHash = getExternalCheckpointHash();
+      const checkpointQuery = checkpointHash
+        ? `?external_checkpoint_hash=${encodeURIComponent(checkpointHash)}`
+        : "";
+      window.location.href = `/api/gradebooks/${encodeURIComponent(saved.profile.gradebook_id)}/evidence-pack${checkpointQuery}`;
+      status.className = "status-line";
+      status.textContent = t("evidencePackExported");
+    } catch (reason) {
+      status.className = "error";
+      status.textContent = reason.message;
+    }
+  });
+document.addEventListener("click", async event => {
+  if (event.target?.id !== "copy-checkpoint-hash") return;
+  const hash = activeFinalizationStatus?.finalized_hash || "";
+  if (!hash) return;
+  await navigator.clipboard.writeText(hash);
+  const status = document.querySelector("#gradebook-error");
+  status.className = "status-line";
+  status.textContent = t("hashCopied");
+});
 gradebookForm.addEventListener("submit", async event => {
   event.preventDefault();
   const form = event.currentTarget;

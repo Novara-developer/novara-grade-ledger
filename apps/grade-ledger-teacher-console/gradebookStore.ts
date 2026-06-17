@@ -1,5 +1,6 @@
 import {
   appendFileSync,
+  existsSync,
   mkdirSync,
   readFileSync,
   readdirSync,
@@ -122,6 +123,10 @@ export type GradebookFinalizationStatus = {
   current_hash: string;
   matches_finalized_snapshot: boolean;
   status_label: "未確定" | "確定済み・一致" | "確定後変更あり";
+  trust_status: "local_only" | "checkpointed";
+  external_checkpoint_hash?: string;
+  checkpoint_matches?: boolean;
+  checkpoint_warning?: string;
 };
 
 export type GradebookLedgerEventType =
@@ -141,6 +146,26 @@ export type GradebookLedgerEntry = {
   reason?: string;
   previous_entry_hash: string | null;
   entry_hash: string;
+};
+
+export type GradebookLedgerStatus = {
+  status: "VALID" | "BROKEN" | "NO_LEDGER";
+  event_count: number;
+  latest_entry_hash: string | null;
+  broken_at_entry_id?: string;
+  explanation: string;
+};
+
+export type GradebookEvidencePack = {
+  generated_at: string;
+  gradebook_id: string;
+  course_metadata: GradebookProfile;
+  latest_finalization: GradebookFinalization | null;
+  finalization_status: GradebookFinalizationStatus;
+  ledger_status: GradebookLedgerStatus;
+  current_gradebook_hash: string;
+  local_limitations: string[];
+  recommended_external_checkpoint_instruction: string;
 };
 
 export type GradebookIndexEntry = GradebookProfile & {
@@ -728,6 +753,87 @@ export function appendGradebookLedgerEntry(
   return entry;
 }
 
+export function verifyGradebookLedgerChain(
+  gradebookId: string,
+  root = STORE_ROOT
+): GradebookLedgerStatus {
+  ensureGradebookStore(root);
+  const ledgerPath = join(
+    gradebookDirs(root).ledger,
+    `${safeId(gradebookId)}.ndjson`
+  );
+  if (!existsSync(ledgerPath)) {
+    return {
+      status: "NO_LEDGER",
+      event_count: 0,
+      latest_entry_hash: null,
+      explanation:
+        "台帳ファイルがまだありません。成績表を確定するとローカル台帳チェーンが作成されます。",
+    };
+  }
+  const lines = readFileSync(ledgerPath, "utf8").split(/\r?\n/).filter(Boolean);
+  if (!lines.length) {
+    return {
+      status: "NO_LEDGER",
+      event_count: 0,
+      latest_entry_hash: null,
+      explanation:
+        "台帳ファイルにイベントがありません。成績表を確定するとローカル台帳チェーンが作成されます。",
+    };
+  }
+
+  let previousHash: string | null = null;
+  let latestHash: string | null = null;
+  for (let index = 0; index < lines.length; index += 1) {
+    let entry: GradebookLedgerEntry;
+    try {
+      entry = JSON.parse(lines[index]) as GradebookLedgerEntry;
+    } catch {
+      return {
+        status: "BROKEN",
+        event_count: lines.length,
+        latest_entry_hash: latestHash,
+        broken_at_entry_id: `line-${index + 1}`,
+        explanation: "台帳エントリをJSONとして読めません。",
+      };
+    }
+    const { entry_hash: entryHash, ...entryWithoutHash } = entry;
+    const recomputedHash = sha256(canonicalJson(entryWithoutHash));
+    if (entryHash !== recomputedHash) {
+      return {
+        status: "BROKEN",
+        event_count: lines.length,
+        latest_entry_hash: latestHash,
+        broken_at_entry_id: entry.entry_id || `line-${index + 1}`,
+        explanation:
+          "台帳エントリの内容から再計算したhashが、保存されたentry_hashと一致しません。",
+      };
+    }
+    if (entry.previous_entry_hash !== previousHash) {
+      return {
+        status: "BROKEN",
+        event_count: lines.length,
+        latest_entry_hash: latestHash,
+        broken_at_entry_id: entry.entry_id || `line-${index + 1}`,
+        explanation:
+          index === 0
+            ? "最初の台帳エントリのprevious_entry_hashはnullである必要があります。"
+            : "台帳エントリのprevious_entry_hashが直前のentry_hashと一致しません。",
+      };
+    }
+    previousHash = entryHash;
+    latestHash = entryHash;
+  }
+
+  return {
+    status: "VALID",
+    event_count: lines.length,
+    latest_entry_hash: latestHash,
+    explanation:
+      "台帳チェーンはローカル履歴の内部整合性を検算します。ただし、外部チェックポイントがない場合、ローカルファイル全体の書き換えまでは防げません。",
+  };
+}
+
 export function finalizeGradebook(
   gradebook: Gradebook,
   teacher: { teacher_id: string; display_name: string },
@@ -765,13 +871,18 @@ export function finalizeGradebook(
 
 export function gradebookFinalizationStatus(
   gradebook: Gradebook,
-  root = STORE_ROOT
+  root = STORE_ROOT,
+  externalCheckpointHash?: string
 ): GradebookFinalizationStatus {
   const latest = latestGradebookFinalization(
     gradebook.profile.gradebook_id,
     root
   );
   const currentHash = canonicalGradebookHash(gradebook);
+  const checkpointHash = text(externalCheckpointHash);
+  const checkpointWarning = checkpointHash
+    ? undefined
+    : "外部チェックポイント未設定。これはローカル内の検算記録です。確定ハッシュを外部に保存すると、後からローカル履歴を書き換える余地を減らせます。";
   if (!latest) {
     return {
       has_finalization: false,
@@ -781,9 +892,15 @@ export function gradebookFinalizationStatus(
       current_hash: currentHash,
       matches_finalized_snapshot: false,
       status_label: "未確定",
+      trust_status: "local_only",
+      ...(checkpointHash ? { external_checkpoint_hash: checkpointHash } : {}),
+      ...(checkpointWarning ? { checkpoint_warning: checkpointWarning } : {}),
     };
   }
   const matches = currentHash === latest.canonical_hash;
+  const checkpointMatches = checkpointHash
+    ? checkpointHash === latest.canonical_hash
+    : undefined;
   return {
     has_finalization: true,
     latest_finalization_id: latest.finalization_id,
@@ -792,6 +909,56 @@ export function gradebookFinalizationStatus(
     current_hash: currentHash,
     matches_finalized_snapshot: matches,
     status_label: matches ? "確定済み・一致" : "確定後変更あり",
+    trust_status: checkpointMatches ? "checkpointed" : "local_only",
+    ...(checkpointHash ? { external_checkpoint_hash: checkpointHash } : {}),
+    ...(checkpointMatches !== undefined
+      ? { checkpoint_matches: checkpointMatches }
+      : {}),
+    ...(checkpointMatches === false
+      ? {
+          checkpoint_warning:
+            "外部チェックポイントhashが確定hashと一致しません。ローカル履歴または外部記録のどちらかが異なる可能性があります。",
+        }
+      : checkpointWarning
+        ? { checkpoint_warning: checkpointWarning }
+        : {}),
+  };
+}
+
+export function buildGradebookEvidencePack(
+  gradebook: Gradebook,
+  root = STORE_ROOT,
+  externalCheckpointHash?: string
+): GradebookEvidencePack {
+  const latest = latestGradebookFinalization(
+    gradebook.profile.gradebook_id,
+    root
+  );
+  const finalizationStatus = gradebookFinalizationStatus(
+    gradebook,
+    root,
+    externalCheckpointHash
+  );
+  return {
+    generated_at: new Date().toISOString(),
+    gradebook_id: gradebook.profile.gradebook_id,
+    course_metadata: gradebook.profile,
+    latest_finalization: latest,
+    finalization_status: finalizationStatus,
+    ledger_status: verifyGradebookLedgerChain(
+      gradebook.profile.gradebook_id,
+      root
+    ),
+    current_gradebook_hash: canonicalGradebookHash(gradebook),
+    local_limitations: [
+      "This is not a legal certificate.",
+      "This does not prove fairness.",
+      "This does not prove final grade correctness.",
+      "This does not provide tamper-proof security or a blockchain-level guarantee.",
+      "Without an external checkpoint, local files can still be rewritten together.",
+    ],
+    recommended_external_checkpoint_instruction:
+      "Save the finalized hash outside the receipt/gradebook folder. Comparing that external checkpoint with the finalized hash reduces the ability to silently rewrite local history.",
   };
 }
 

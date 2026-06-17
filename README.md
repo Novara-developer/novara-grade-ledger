@@ -255,6 +255,56 @@ This is a local verification record, not a legal certificate. It does not
 guarantee grade correctness, fairness, or legal validity. It helps teachers and
 reviewers check whether the gradebook changed after finalization.
 
+## v0.2.3 Investor Trust Hardening
+
+v0.2.3 makes the investor demo trust boundary visible without overclaiming.
+Novara records why a score was produced, verifies whether the current gradebook
+matches the finalized snapshot, verifies local ledger chain consistency, and can
+compare the finalized hash against an external checkpoint to reduce the ability
+to silently rewrite local history.
+
+Finalization status now includes `trust_status`:
+
+- `local_only`: Novara only has local files and local verification records.
+- `checkpointed`: the pasted external checkpoint hash matches the finalized
+  gradebook hash.
+
+An external checkpoint is a copy of the finalized hash saved outside the
+receipt/gradebook folder. For example, a teacher or reviewer can copy the
+checkpoint hash after finalization and save it in another system, email, or
+document store. Later verification compares that external value with the local
+finalized hash.
+
+Ledger chain verification reads
+`out/teacher-console-store/gradebook-ledger/<gradebook_id>.ndjson` and checks
+that each entry hash matches the canonical entry content, each
+`previous_entry_hash` points to the previous entry hash, and the first entry has
+`previous_entry_hash: null`. This verifies local history consistency, but it
+does not prevent rewriting all local files together.
+
+Evidence Pack Export downloads
+`novara-evidence-pack-<gradebook_id>.json` with the generated timestamp,
+course/class metadata, latest finalization, finalization status, ledger status,
+current gradebook hash, local limitations, and the recommended external
+checkpoint instruction.
+
+Investor demo path:
+
+1. デモ用クラスを作成
+2. 成績表を確定
+3. 確定状態を検算
+4. チェックポイントhashを外部保存
+5. 点数を1つ変更して保存
+6. もう一度検算
+7. 証拠パックを出力
+
+TronClassは点数を見る場所。
+Novaraは点数の理由を残し、確定後に変わったか検算し、外部checkpointで逃げ道を減らす場所です。
+
+v0.2.3 is not a legal certificate. It does not prove fairness or final grade
+correctness. It does not provide tamper-proof security or a blockchain-level
+guarantee.
+
 Teacher feedback is stored locally as JSON under:
 
 ```text

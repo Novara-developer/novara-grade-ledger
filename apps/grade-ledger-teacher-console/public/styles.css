@@ -650,6 +650,31 @@ input[readonly] {
   color: #8a5a00;
   font-size: 13px;
 }
+.investor-demo-panel {
+  margin: 16px 0;
+  border: 1px solid #ccd4ce;
+  background: #f7faf8;
+  padding: 16px;
+}
+.investor-demo-panel h3 {
+  margin: 0 0 10px;
+}
+.investor-demo-panel ol {
+  margin: 0 0 12px 20px;
+  padding: 0;
+}
+.investor-demo-panel li {
+  margin: 4px 0;
+}
+.investor-demo-panel p {
+  margin: 0;
+}
+.checkpoint-field {
+  display: inline-grid;
+  min-width: min(420px, 100%);
+  margin-left: 8px;
+  vertical-align: top;
+}
 .finalization-result {
   margin: 18px 0;
   border: 1px solid #ccd4ce;

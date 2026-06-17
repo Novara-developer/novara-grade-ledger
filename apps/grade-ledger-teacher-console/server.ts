@@ -26,6 +26,7 @@ import {
 import {
   canAccessGradebook,
   calculateGradebookRow,
+  buildGradebookEvidencePack,
   finalizeGradebook,
   getGradebook,
   gradebookFinalizationStatus,
@@ -40,6 +41,7 @@ import {
   saveGradebook,
   saveGradebookWithLedger,
   searchGradebooks,
+  verifyGradebookLedgerChain,
   type Gradebook,
 } from "./gradebookStore";
 import { buildDemoGradebook, buildDemoPolicy } from "./demoGradebook";
@@ -592,7 +594,43 @@ app.get("/api/gradebooks/:id/finalization-status", (request, response) => {
   if (!teacher) return;
   const gradebook = requireGradebookForTeacher(request, response, teacher);
   if (!gradebook) return;
-  response.json(gradebookFinalizationStatus(gradebook));
+  response.json(
+    gradebookFinalizationStatus(
+      gradebook,
+      STORE_ROOT,
+      typeof request.query.external_checkpoint_hash === "string"
+        ? request.query.external_checkpoint_hash
+        : undefined
+    )
+  );
+});
+
+app.get("/api/gradebooks/:id/ledger-status", (request, response) => {
+  const teacher = requireTeacher(request, response);
+  if (!teacher) return;
+  const gradebook = requireGradebookForTeacher(request, response, teacher);
+  if (!gradebook) return;
+  response.json(verifyGradebookLedgerChain(gradebook.profile.gradebook_id));
+});
+
+app.get("/api/gradebooks/:id/evidence-pack", (request, response) => {
+  const teacher = requireTeacher(request, response);
+  if (!teacher) return;
+  const gradebook = requireGradebookForTeacher(request, response, teacher);
+  if (!gradebook) return;
+  const pack = buildGradebookEvidencePack(
+    gradebook,
+    STORE_ROOT,
+    typeof request.query.external_checkpoint_hash === "string"
+      ? request.query.external_checkpoint_hash
+      : undefined
+  );
+  response.setHeader("Content-Type", "application/json; charset=utf-8");
+  response.setHeader(
+    "Content-Disposition",
+    `attachment; filename="novara-evidence-pack-${gradebook.profile.gradebook_id}.json"`
+  );
+  response.send(`${JSON.stringify(pack, null, 2)}\n`);
 });
 
 function generateGradebookRecord(
