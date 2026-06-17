@@ -132,7 +132,7 @@ const translations = {
     tronclassItems: "教材・課題・点数表示 / 点数を見る場所",
     novaraItems:
       "点数の理由 / 現在地 / 残り必要点 / 欠席・遅延・手動調整の影響 / Receiptによる計算経路の保存",
-    investorDemoTitle: "Investor demo path",
+    investorDemoTitle: "検算デモ手順",
     investorDemoStep1: "デモ用クラスを作成",
     investorDemoStep2: "成績表を確定",
     investorDemoStep3: "確定状態を検算",
@@ -141,7 +141,7 @@ const translations = {
     investorDemoStep6: "もう一度検算",
     investorDemoStep7: "証拠パックを出力",
     investorDemoPitch:
-      "TronClassは点数を見る場所。Novaraは点数の理由を残し、確定後に変わったか検算し、外部checkpointで逃げ道を減らす場所です。",
+      "TronClassは点数を見る場所。Novaraは点数の理由を残し、確定後に変わったか検算する補助ツールです。",
     savedGradebooks: "保存済み成績表",
     newGradebook: "新しい成績表",
     gradeComponents: "評価項目",
@@ -372,7 +372,7 @@ const translations = {
     tronclassItems: "教材・課題・点数表示 / 点数を見る場所",
     novaraItems:
       "点数の理由 / 現在地 / 残り必要点 / 欠席・遅延・手動調整の影響 / Receiptによる計算経路の保存",
-    investorDemoTitle: "Investor demo path",
+    investorDemoTitle: "Verification demo steps",
     investorDemoStep1: "デモ用クラスを作成",
     investorDemoStep2: "成績表を確定",
     investorDemoStep3: "確定状態を検算",
@@ -381,7 +381,7 @@ const translations = {
     investorDemoStep6: "もう一度検算",
     investorDemoStep7: "証拠パックを出力",
     investorDemoPitch:
-      "TronClassは点数を見る場所。Novaraは点数の理由を残し、確定後に変わったか検算し、外部checkpointで逃げ道を減らす場所です。",
+      "TronClass is where teachers view scores. Novara keeps the reasons behind scores and helps verify whether anything changed after finalization.",
     savedGradebooks: "Saved gradebooks",
     newGradebook: "New gradebook",
     gradeComponents: "Grade components",
@@ -604,7 +604,7 @@ const translations = {
     tronclassItems: "教材・課題・点数表示 / 点数を見る場所",
     novaraItems:
       "点数の理由 / 現在地 / 残り必要点 / 欠席・遅延・手動調整の影響 / Receiptによる計算経路の保存",
-    investorDemoTitle: "Investor demo path",
+    investorDemoTitle: "檢算示範步驟",
     investorDemoStep1: "デモ用クラスを作成",
     investorDemoStep2: "成績表を確定",
     investorDemoStep3: "確定状態を検算",
@@ -613,7 +613,7 @@ const translations = {
     investorDemoStep6: "もう一度検算",
     investorDemoStep7: "証拠パックを出力",
     investorDemoPitch:
-      "TronClassは点数を見る場所。Novaraは点数の理由を残し、確定後に変わったか検算し、外部checkpointで逃げ道を減らす場所です。",
+      "TronClass 是查看分數的地方。Novara 會保留分數理由，並協助檢算成績確定後是否有變動。",
     savedGradebooks: "已保存成績表",
     newGradebook: "新增成績表",
     gradeComponents: "成績項目",
